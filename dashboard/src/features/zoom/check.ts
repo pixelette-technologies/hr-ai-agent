@@ -62,14 +62,42 @@ function names(): void {
   assert(resolveDisplayName("Bilal", two).matchLabel === "not_in_directory", "two Bilals were matched");
 }
 
+function signed(rawBody: string, timestamp: string, secret: string) {
+  return signZoomBody(rawBody, timestamp, secret);
+}
+
 async function logic(): Promise<void> {
   const secret = "test-secret";
-  const validation = await handleZoomPost({
-    rawBody: JSON.stringify({ event: "endpoint.url_validation", payload: { plainToken: "abc" } }),
-    timestamp: null,
+  const nowMs = 1_700_000_000_000;
+  const timestamp = "1700000000";
+  const validationBody = JSON.stringify({
+    event: "endpoint.url_validation",
+    payload: { plainToken: "abc" },
+  });
+  const unsigned = await handleZoomPost({
+    rawBody: validationBody,
+    timestamp,
     signature: null,
     requestId: null,
     secret,
+    nowMs,
+    loadEmployees: async () => {
+      throw new Error("unsigned validation read the directory");
+    },
+    insertEvent: async () => {
+      throw new Error("unsigned validation stored an event");
+    },
+  });
+  assert(unsigned.status === 401, "unsigned validation was accepted");
+  assert(unsigned.body.encryptedToken === undefined, "unsigned validation returned a hash");
+
+  const validation = await handleZoomPost({
+    rawBody: validationBody,
+    timestamp,
+    signature: signed(validationBody, timestamp, secret),
+    requestId: null,
+    secret,
+    nowMs,
     loadEmployees: async () => {
       throw new Error("validation read the directory");
     },
@@ -89,10 +117,11 @@ async function logic(): Promise<void> {
   let inserted = 0;
   const stored = await handleZoomPost({
     rawBody: raw,
-    timestamp: "1700000000",
-    signature: signZoomBody(raw, "1700000000", secret),
+    timestamp,
+    signature: signed(raw, timestamp, secret),
     requestId: "req-logic",
     secret,
+    nowMs,
     loadEmployees: async () => [{ fullName: "Ammar Hanif", slackUserId: "U02RCD68GPJ" }],
     insertEvent: async (row) => {
       inserted += 1;
@@ -104,12 +133,30 @@ async function logic(): Promise<void> {
   assert(stored.status === 200 && stored.body.stored === true, "standing meeting was not stored");
   assert(inserted === 1, "insert count");
 
+  const staleTimestamp = String(Number(timestamp) - 10 * 60);
+  let staleInserted = 0;
+  const stale = await handleZoomPost({
+    rawBody: raw,
+    timestamp: staleTimestamp,
+    signature: signed(raw, staleTimestamp, secret),
+    requestId: "req-stale",
+    secret,
+    nowMs,
+    loadEmployees: async () => [],
+    insertEvent: async () => {
+      staleInserted += 1;
+    },
+  });
+  assert(stale.status === 401 && stale.body.error === "stale_timestamp", "stale event was accepted");
+  assert(staleInserted === 0, "stale event was stored");
+
   const rejected = await handleZoomPost({
     rawBody: raw,
-    timestamp: "1700000000",
+    timestamp,
     signature: "v0=nope",
     requestId: "req-bad",
     secret,
+    nowMs,
     loadEmployees: async () => [],
     insertEvent: async () => {
       throw new Error("bad signature stored an event");
@@ -119,10 +166,11 @@ async function logic(): Promise<void> {
 
   const other = await handleZoomPost({
     rawBody: raw.replace("886 8141 7651", "111"),
-    timestamp: "1700000000",
-    signature: signZoomBody(raw.replace("886 8141 7651", "111"), "1700000000", secret),
+    timestamp,
+    signature: signed(raw.replace("886 8141 7651", "111"), timestamp, secret),
     requestId: "req-other",
     secret,
+    nowMs,
     loadEmployees: async () => {
       throw new Error("other meeting read the directory");
     },
@@ -158,12 +206,15 @@ async function databaseProbe(): Promise<void> {
       });
       const secret = "probe-secret";
       const requestId = "zoom-check-probe";
+      const nowMs = Date.now();
+      const timestamp = String(Math.floor(nowMs / 1000));
       const result = await handleZoomPost({
         rawBody: raw,
-        timestamp: "1700000001",
-        signature: signZoomBody(raw, "1700000001", secret),
+        timestamp,
+        signature: signZoomBody(raw, timestamp, secret),
         requestId,
         secret,
+        nowMs,
         loadEmployees: loadActiveEmployees,
         insertEvent: insertZoomEvent,
       });

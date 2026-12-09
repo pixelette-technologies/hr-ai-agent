@@ -1,6 +1,8 @@
 import { isStandingMeeting, resolveDisplayName, type NamedEmployee } from "./match";
 import { encryptPlainToken, zoomSignatureIsValid } from "./verify";
 
+const MAX_SKEW_MS = 5 * 60 * 1000;
+
 export type ZoomEventRow = {
   meetingId: "88681417651";
   eventKind: "joined" | "left";
@@ -54,12 +56,21 @@ function occurredAt(participant: { join_time?: unknown; leave_time?: unknown }, 
   return "";
 }
 
+function timestampIsFresh(timestamp: string | null, nowMs: number): boolean {
+  if (!timestamp || !/^\d+$/.test(timestamp)) {
+    return false;
+  }
+  const sentMs = Number(timestamp) * 1000;
+  return Math.abs(nowMs - sentMs) <= MAX_SKEW_MS;
+}
+
 export async function handleZoomPost(input: {
   rawBody: string;
   timestamp: string | null;
   signature: string | null;
   requestId: string | null;
   secret: string;
+  nowMs?: number;
   loadEmployees: () => Promise<readonly NamedEmployee[]>;
   insertEvent: (row: ZoomEventRow) => Promise<void>;
 }): Promise<ZoomResponse> {
@@ -74,6 +85,13 @@ export async function handleZoomPost(input: {
     return { status: 400, body: { error: "invalid_json" } };
   }
 
+  if (!zoomSignatureIsValid(input.rawBody, input.timestamp, input.signature, input.secret)) {
+    return { status: 401, body: { error: "invalid_signature" } };
+  }
+  if (!timestampIsFresh(input.timestamp, input.nowMs ?? Date.now())) {
+    return { status: 401, body: { error: "stale_timestamp" } };
+  }
+
   if (body.event === "endpoint.url_validation") {
     const plainToken = body.payload?.plainToken;
     if (typeof plainToken !== "string" || plainToken.length === 0) {
@@ -86,10 +104,6 @@ export async function handleZoomPost(input: {
         encryptedToken: encryptPlainToken(plainToken, input.secret),
       },
     };
-  }
-
-  if (!zoomSignatureIsValid(input.rawBody, input.timestamp, input.signature, input.secret)) {
-    return { status: 401, body: { error: "invalid_signature" } };
   }
 
   const kind = eventKind(body.event);
