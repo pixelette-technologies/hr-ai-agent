@@ -113,7 +113,7 @@ Append-only. A fix inserts a correction (field, previous value, new value, ASCII
 
 ### `leave_requests`
 
-Type `sick`, `casual`, `emergency`, or `other`. Date range. Status `pending_manager`, `pending_hr`, `approved`, `rejected`, or `cancelled`. `manager_id` may be null. The check allows any of those statuses from any previous value. It does not require manager-then-HR. Manager note and HR note. The written rule, from the handoff and `hr-inbox`, is still manager then HR, and email never approves. Who files the row, whether a manager may reject or cancel, and who acts when `manager_id` is null are open. The app enforces the path after those answers. The database will not.
+Type `sick`, `casual`, `emergency`, or `other`. Date range. Status `pending_manager`, `pending_hr`, `approved`, `rejected`, or `cancelled`. `manager_id` may be null. The check allows any of those statuses from any previous value. It does not require manager-then-HR. Manager note and HR note. The written rule, from the handoff and `hr-inbox`, is still manager then HR, and email never approves. `hr@pixelette.tech` and `admin@pixelette.tech` may file a request. The HR agent does not. Those two accounts may approve, reject, and cancel, and they may take the manager step when `manager_id` is null. When a manager is set, that step stays with the manager. An `EMPLOYEE` session cannot approve. The app enforces this path. The database will not.
 
 ### `leave_balances`
 
@@ -139,11 +139,11 @@ Until a framework is chosen, these are the surfaces, each one backed by a table 
 | Directory | Working list is `deleted_at is null`, both `active` and `left`. Create and edit a person. Soft-delete sets `deleted_at` and drops the row off that list. The agent will not insert employees. Both current rows still need a start date and a manager once a person sets them. |
 | Attendance register | One day: times, net hours, source, note, breaks, one status, and the day summary. A day with no attendance rows has no summary row. The screen shows zero counts. Check-out cannot be before check-in. |
 | Review and correction | Resolve `Pending HR Review`. A change writes `attendance_corrections` first, then updates the current row, then writes `audit_log`. A second pass does not insert a duplicate break. |
-| Leave queue | List requests. The written path is manager, then HR. Who files, who may reject or cancel, and a null `manager_id` are open. Notes stay on the request. Email does not approve. |
+| Leave queue | List requests. `hr@pixelette.tech` and `admin@pixelette.tech` may file one. The path is manager, then HR. Both accounts may approve, reject, and cancel, and both may act when `manager_id` is null. Notes stay on the request. Email does not approve. |
 | Leave balances | Show and edit the stored sick days, casual days, and probation flag. Ticking probation does not rewrite the day counts. The screen does not present those numbers as signed-off policy. |
 | Contract queue | List requests, especially those still `open`. Show the Drive link. A person changes status. `completed` and `voided` set `closed_at`. The agent does not create or void an envelope. |
 | Audit log | Read-only list of `view`, `decrypt`, `export`, and `write`. |
-| Attendance export | An export of the register that inserts an `audit_log` row with action `export`. The file format is not chosen. |
+| Attendance export | A CSV of the register for a start date through an end date. One export inserts one `audit_log` row with action `export`. |
 
 National ID and bank details get a screen only after a human chooses the key. That screen stores ciphertext and writes a `decrypt` audit row when a value is opened. It has no plaintext field that skips encryption.
 

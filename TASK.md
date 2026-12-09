@@ -17,7 +17,7 @@ Inside a lane, run every task that is not `blocked`, in the order written. A `bl
 | 0 | One shell agent, tasks S1–S6 | S1–S6 are `done`. Decisions 1 and 2 are answered. Wave 1 can start. |
 | 1 | Five agents, one lane each: D, A, L, C, U | S6 is `done`. Each lane runs every task that is not `blocked`, including L5 and U3. L3, L4, and U2 are skipped only while their decisions are unanswered. If a decision is already answered, that lane runs the task before its lane-complete task. |
 | 2 | One integration agent, tasks I1–I2 | D4, A4, L5, C3, and U3 are `done`. |
-| Resume | The lane agent that owns the task, then one I3 pass | Decision 3 unblocks U2 for the audit agent. Decision 9 unblocks L3 for the leave agent. Decision 10 unblocks L4 for the leave agent. One I3 pass then links only that feature. The other two stay off the nav while they are still `blocked`. |
+| Resume | The lane agent that owns the task, then one I3 pass | Decisions 3, 9, and 10 are answered. The leave agent runs L3, then L4. The audit agent runs U2. Those two lanes can run together. One I3 pass then links only the feature that just finished. |
 
 Do not start Wave 1 in an empty `dashboard/`. Five agents will each create the app and overwrite each other.
 
@@ -54,9 +54,9 @@ Each Wave 1 agent may create files only inside its lane folder. It may import `d
 |---|---|---|
 | 1. Who signs in, which role, and who may change the directory, correct attendance, or edit leave balances | S3 | Answered. `hr@pixelette.tech` is `HR`. `admin@pixelette.tech` is `ADMIN`. Both may change the directory, correct attendance, and edit leave balances. Neither needs an `employees` row. Ammar and Bilal stay `EMPLOYEE` rows with no dashboard login. |
 | 2. Framework and sign-in provider | S2 | Answered. Next.js and Auth.js email and password. No public sign-up. Forgot password for both accounts. |
-| 3. Export file format | U2 | U1 does not wait. When this is answered, the audit agent runs U2, then I3 adds the nav link. |
-| 9. Who files a leave request | L3 | L1, L2, and L4 do not wait on this. When this is answered, the leave agent runs L3, then I3 adds the nav link. |
-| 10. Who may reject, cancel, or act with a null manager | L4 | L1, L2, and L3 do not wait on this. When this is answered, the leave agent runs L4, then I3 adds the nav link. |
+| 3. Export file format | U2 | Answered. CSV for a start date and an end date. One export writes one `export` audit row. The audit agent runs U2, then I3 adds the nav link. |
+| 9. Who files a leave request | L3 | Answered. `hr@pixelette.tech` and `admin@pixelette.tech` may file. The HR agent does not. The leave agent runs L3, then I3 adds the nav link. |
+| 10. Who may reject, cancel, or act with a null manager | L4 | Answered. Both accounts may approve, reject, and cancel. Both may take the manager step when `manager_id` is null. The leave agent runs L4, then I3 adds the nav link. |
 
 Decisions 4, 5, 6, 7, and 8 do not gate this list. Do not build a secrets screen, a deletion job, or a Zoom matcher.
 
@@ -125,7 +125,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### D1. Working list
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S6
 - Owns: `dashboard/src/features/directory/`
 - Work: list employees with `deleted_at` null, both `active` and `left`. Show name, work email, Slack user id, role, manager, start date, and status. Ammar and Bilal appear with empty start date and manager.
@@ -133,7 +133,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### D2. Create and edit
 
-- Status: `todo`
+- Status: `done`
 - Depends on: D1 and S3
 - Owns: the same folder
 - Work: create and edit the fields in D1. Role is the one column, limited to the five check values. Work email and Slack user id stay unique among rows that are not soft-deleted. Allow the write only when decision 1 named that actor for directory changes. Reject every other actor on the server, including an `EMPLOYEE` the human did not name and a non-employee the human did not name.
@@ -141,7 +141,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### D3. Left versus soft-delete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: D2
 - Owns: the same folder
 - Work: `left` changes `status` and leaves `deleted_at` null, so the person stays on the working list. Soft-delete sets `deleted_at` and does not run a SQL `DELETE`. Attendance, leave, and audit rows stay.
@@ -149,7 +149,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### D4. Directory lane complete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: D3
 - Done when: D1–D3 hold, and this lane has not edited another feature folder or `nav.ts`.
 
@@ -157,7 +157,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### A1. Register for a date
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S6
 - Owns: `dashboard/src/features/attendance/`
 - Work: for a chosen date, show each current `attendance_records` row: check-in, check-out, net hours, source, note, breaks, and one of the ten statuses. Read `attendance_day_summary` when it returns a row. When it returns nothing, show zero for every status count. Show active headcount as `status = 'active'` and `deleted_at is null`. Do not invent a person who has no employee row. Export a read function from `dashboard/src/features/attendance/query.ts` that returns that same register: rows, breaks, summary counts, and headcount. The audit lane may import `query.ts`. It must not edit this folder.
@@ -165,7 +165,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### A2. Correction
 
-- Status: `todo`
+- Status: `done`
 - Depends on: A1, S3, S4
 - Owns: the same folder
 - Work: resolve `Pending HR Review` and correct a current row in one transaction: insert `attendance_corrections` (field, previous, new, ASCII reason, actor), upsert the attendance row, `insertAudit` with action `write`. Never update or delete a correction. Reject a check-out earlier than check-in. Reject every `EMPLOYEE` actor. Also reject any other actor decision 1 did not name for attendance corrections.
@@ -173,7 +173,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### A3. Breaks without duplicates
 
-- Status: `todo`
+- Status: `done`
 - Depends on: A2
 - Owns: the same folder
 - Work: insert `attendance_breaks` only when that record does not already have the same `started_at`. Do not delete a break.
@@ -181,7 +181,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### A4. Attendance lane complete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: A3
 - Done when: A1–A3 hold, `query.ts` is in place for U2, and this lane has not edited another feature folder or `nav.ts`.
 
@@ -189,7 +189,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### L1. Request list
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S6
 - Owns: `dashboard/src/features/leave/`
 - Work: list `leave_requests` with the employee the request belongs to (`employee_id`), type, dates, status, manager, and the two notes. Types and statuses stay inside the migration checks. An empty list is valid. Do not create a request in this task.
@@ -197,7 +197,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### L2. Balances
 
-- Status: `todo`
+- Status: `done`
 - Depends on: L1 and S3
 - Owns: the same folder
 - Work: show and edit `sick_days`, `casual_days`, and `probation` for a person. Saving `probation` does not change the day counts. The screen does not call the numbers confirmed policy. Allow the edit only when decision 1 named that actor for leave-balance edits. Reject every other actor on the server.
@@ -205,8 +205,8 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### L3. File a request
 
-- Status: `blocked` on decision 9
-- Depends on: L1, and the human's answer for who creates the row. It does not depend on L4.
+- Status: `done`
+- Depends on: L1, and the human's answer for who creates the row. It does not depend on L4. Answered: `hr@pixelette.tech` and `admin@pixelette.tech` may create the row. The HR agent does not.
 - Owns: the same folder
 - Who runs it: the leave agent, after decision 9 is answered. Not the integration agent.
 - Work: create a request only for the actor decision 9 names. Type is `sick`, `casual`, `emergency`, or `other`. Initial status is `pending_manager`. Do not approve from this task. Email stays outside the app.
@@ -214,8 +214,8 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### L4. Move a request
 
-- Status: `blocked` on decision 10
-- Depends on: L1, and the human's answers for reject, cancel, and a null `manager_id`. It does not depend on L3.
+- Status: `done`
+- Depends on: L1, and the human's answers for reject, cancel, and a null `manager_id`. It does not depend on L3. Answered: both accounts may approve, reject, and cancel, and both may take the manager step when `manager_id` is null.
 - Owns: the same folder
 - Who runs it: the leave agent, after decision 10 is answered. Not the integration agent.
 - Work: enforce the written path, manager then HR, plus the answers in decision 10. Store `manager_note` and `hr_note`. The database check does not enforce this order, so the app must. An `EMPLOYEE` cannot approve leave, including another person's request.
@@ -223,7 +223,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### L5. Unblocked leave work is complete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: L2
 - Done when: L1 and L2 hold, and this lane has not edited another feature folder or `nav.ts`. L3 is either still `blocked` on decision 9 or already `done` because that decision was answered. L4 is either still `blocked` on decision 10 or already `done`. L5 does not build L3 or L4, and it does not mean Phase 1 is complete.
 
@@ -231,7 +231,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### C1. Open queue
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S6
 - Owns: `dashboard/src/features/contracts/`
 - Work: list `contract_requests`. Open rows are easy to see. Show subject, employee when set, status, Drive link, and `closed_at`. A missing Drive link and a null `closed_at` are valid.
@@ -239,7 +239,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### C2. Status and closed time
 
-- Status: `todo`
+- Status: `done`
 - Depends on: C1
 - Owns: the same folder
 - Work: a person sets status to `open`, `sent`, `completed`, or `voided`. `completed` and `voided` set `closed_at` to now. `open` and `sent` set `closed_at` null. Do not call DocuSign. Do not create or void an envelope.
@@ -247,7 +247,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### C3. Contracts lane complete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: C2
 - Done when: C1 and C2 hold, and this lane has not edited another feature folder or `nav.ts`.
 
@@ -255,7 +255,7 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### U1. Audit list
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S6
 - Owns: `dashboard/src/features/audit/`
 - Work: read-only list of `audit_log`: actor, action, entity, detail, time. No update and no delete control. The server does not offer a delete.
@@ -263,16 +263,16 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 
 #### U2. Attendance export
 
-- Status: `blocked` on decision 3
-- Depends on: U1, A4, and the human's file format
+- Status: `done`
+- Depends on: U1, A4, and the human's file format. Answered: CSV for a start date through an end date. A4 is `done`.
 - Owns: the same folder. Import the register from `dashboard/src/features/attendance/query.ts`. Do not edit the attendance folder. If A4 is not `done`, wait for it. Do not write a second query.
 - Who runs it: the audit agent, after decision 3 is answered and A4 is `done`. Not the integration agent.
-- Work: export the register in the chosen format and `insertAudit` with action `export` for that export.
+- Work: export the register as CSV for each day from the start date through the end date. Call `readAttendanceRegister` once per day. Reject a range whose end is before its start. `insertAudit` with action `export` for that export. Do not edit the attendance folder.
 - Done when: one export produces one new `export` audit row and does not change attendance rows.
 
 #### U3. Unblocked audit work is complete
 
-- Status: `todo`
+- Status: `done`
 - Depends on: U1
 - Done when: U1 holds, and this lane has not edited the attendance folder or `nav.ts`. U2 is either still `blocked` on decision 3 or already `done` because that decision was answered and A4 is `done`. U3 does not build U2, and it does not mean Phase 1 is complete.
 
@@ -282,7 +282,7 @@ One agent, after D4, A4, L5, C3, and U3 are `done`. This wave does not build L3,
 
 ### I1. Mount the features that are already done
 
-- Status: `todo`
+- Status: `done`
 - Depends on: D4, A4, L5, C3, U3
 - Owns: `dashboard/src/shell/nav.ts` only
 - Work: import directory, attendance, the leave list, leave balances, contracts, and the audit list. Also import filing, leave moves, or export when that task is already `done`. Do not rewrite feature folders. Do not build a task that is still `blocked`.
@@ -290,7 +290,7 @@ One agent, after D4, A4, L5, C3, and U3 are `done`. This wave does not build L3,
 
 ### I2. Check the mounted work
 
-- Status: `todo`
+- Status: `done`
 - Depends on: I1
 - Owns: nothing new. Fix only a wiring break inside `nav.ts`. Send a feature bug back to that lane.
 - Work: walk the mounted items against [PLAN.md](PLAN.md) Phase 1. Do not answer decisions 3, 9, or 10.
@@ -305,7 +305,7 @@ One agent, after D4, A4, L5, C3, and U3 are `done`. This wave does not build L3,
 
 ### I3. Mount resumed tasks, one pass at a time
 
-- Status: `todo`. If I1 already linked L3, L4, and U2, this task is `done` with no edit.
+- Status: `done`. Three passes linked filing, leave moves, and attendance export. No feature folder was edited.
 - Depends on: I1. A pass starts only when one of L3, L4, or U2 is `done` and I1 did not already link it. One pass at a time, so two agents do not edit `nav.ts` together.
 - Owns: `dashboard/src/shell/nav.ts` only
 - Work: add the link for this pass only. Do not build the feature. Do not wait for the other two tasks.

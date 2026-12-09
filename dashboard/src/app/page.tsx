@@ -52,7 +52,7 @@ export default async function HomePage() {
               <li>Edit leave balances: {canEditLeaveBalances(actor) ? "yes" : "no"}</li>
             </ul>
           </section>
-          <p className="muted">No features are linked.</p>
+          {nav.length === 0 ? <p className="muted">No features are linked.</p> : null}
           <section className="card" id="employees">
             <h2>Read from Neon</h2>
             <ul className="plain">
@@ -65,7 +65,7 @@ export default async function HomePage() {
       ) : (
         <section className="card">
           <p>Sign in to read the directory.</p>
-          <p className="muted">No features are linked.</p>
+          {nav.length === 0 ? <p className="muted">No features are linked.</p> : null}
         </section>
       )}
     </main>
