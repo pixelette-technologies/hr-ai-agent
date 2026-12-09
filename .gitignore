@@ -1,0 +1,43 @@
+# Cursor and editors
+.cursor/
+.vscode/
+.idea/
+
+# Git leftovers. The .git directory itself is never committed.
+*.orig
+*.rej
+
+# Temp
+tmp/
+temp/
+.tmp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Dummy
+dummy/
+*.dummy
+*dummy*
+
+# Secrets. Examples stay committable.
+.env
+.env.*
+!.env.example
+!.env*.example
+
+# Local vault notes
+/docs
+
+# Build
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+.vercel/

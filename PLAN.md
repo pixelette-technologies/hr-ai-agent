@@ -1,0 +1,153 @@
+# Plan
+
+Build the dashboard as the system of record, then let Zoom events and a day-close automation write and report attendance without this machine staying on. The design is [ARCHITECTURE.md](ARCHITECTURE.md). The retired app is [AUDIT.md](AUDIT.md) and is not a backlog.
+
+Do not add a feature this plan does not name. Where a rule is unconfirmed, store the human's decision. Do not codify a guess.
+
+## Already done
+
+- Pix Vault `operational-hr-vault` is the project memory. Slack, Gmail, Drive, and Neon are connected on this project. DocuSign is not.
+- Migration `db/migrations/001_hr_first_slice.sql` is applied to Neon `hr-manager` (`long-smoke-54327254`).
+- `db/attendance-writes.sql` is the attendance write shape. `skills/hr-meeting-watch` writes only for someone already in `employees`, matched on Slack user id, and sends the day report to Rana Asif (`U02R5LH0UKV`) and Gulnaz Akhtar (`U0C45HFUZDE`).
+- Ammar Hanif and Syed Bilal Rashid are active employees. Role `EMPLOYEE`. Start date and manager are empty. No national ID, bank detail, or encryption key was stored.
+- `dashboard/` exists and is empty. Git `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. Nothing has been committed or pushed.
+- A cloud run confirmed Slack, Gmail, and Neon for Cloud Agents. Those connections are separate from this machine. No Cloud Automation is armed. No Zoom forwarder exists.
+- The Slack connector is `U0BE15JE5L5`, `hr@pixelette.tech`. Ammar's employee Slack id is `U02RCD68GPJ`. The meeting-watch skill still pairs him with the HR mailbox. Do not copy `U0BE15JE5L5` onto his employee row.
+- `hr-agent-handoff` is stale on three facts: it still says Neon has no tables, the directory is empty, and the next cloud job is a noon check. The 7–9 Dec notes supersede those claims. Use the handoff for standing rules. Do not follow its "next session, in order" list.
+
+## Decisions to settle before building the dashboard
+
+A person answers these. The implementation does not pick for them.
+
+1. **Who signs in, and which role.** `employees.role` is one column. The check allows `ADMIN`, `HR`, `CEO`, `MANAGER`, `EMPLOYEE`. The only rows are Ammar and Bilal, both `EMPLOYEE`. Rana and Gulnaz are not rows. Ammar is the operator in the attendance procedure. The Slack connector `U0BE15JE5L5` is not his row. Do not promote anyone because the procedure describes them.
+2. **App framework and sign-in provider.** Not chosen. Vercel will deploy Root Directory `dashboard`. The app talks to Neon and does not load the SQL files at deploy.
+3. **Export format.** An attendance export must write `audit_log.action = 'export'`. The file format is not chosen.
+4. **Leave numbers.** Sick 8 and casual 10 are the column defaults. The comment's probation starting point is sick 2 and casual 1. The screen edits the stored values. Setting `probation` must not rewrite `sick_days` or `casual_days`. The screen does not mark the numbers as confirmed policy.
+5. **Medical-certificate rules.** Same-day prescription and conversion from sick to casual are not confirmed. The leave verifier recommends and escalates. A person sets the status.
+6. **Encryption key.** Not chosen. Do not invent one. The secrets screen waits on this decision. The rest of the dashboard does not.
+7. **Retention.** No numeric retention period is recorded for attendance or medical certificates. Do not build a deletion job.
+8. **Zoom participant to Slack id.** There is no Zoom id column. Writes match `employees.slack_user_id`. How a join/leave event becomes that id is open. Until it is answered, an unmatched display name is reported under "not in the directory" and is not inserted. Phase 2 and Phase 3 do not invent the match.
+9. **Who files a leave request.** `hr-inbox` only drafts. It does not create a `leave_requests` row. Whether the employee files in the dashboard, or HR records an email, is open.
+10. **Leave actors.** The check allows `pending_manager`, `pending_hr`, `approved`, `rejected`, or `cancelled` from any previous value. `manager_id` may be null. The written rule is manager, then HR, and email never approves. Still open: whether a manager may reject or cancel, and who acts when `manager_id` is null. The app enforces the path after these answers. The database does not.
+
+## Phase 1 — Dashboard
+
+The task list, the parallel lanes, and the file boundaries are [TASK.md](TASK.md).
+
+The first slice is the tables already on Neon, and the human actions those tables require.
+
+Schema changes, if a settled decision needs one, are a new file under `db/migrations/`. Do not use `db push`. Do not give the app a delete grant. Do not cascade-delete attendance, leave, corrections, or audit rows.
+
+Create the Neon login the app uses so that it has only the `hr_app` grants. Keep the connection string out of git.
+
+### 1. Sign-in
+
+After decision 1 and decision 2: a person signs in, the server knows their role, and later actions record that actor. An employee cannot approve leave or edit the register by being logged in.
+
+### 2. Directory
+
+The working list is rows with `deleted_at` null, both `active` and `left`. Create and edit name, work email, Slack user id, the one role, manager, start date, and status. Remove by setting `deleted_at`, which takes the row off the working list and leaves it in the database. `status = 'left'` does not set `deleted_at`. Unique email and Slack id among people who are not soft-deleted.
+
+The two existing people show up with empty start date and manager. Filling those is a person's edit, not a seed.
+
+### 3. Attendance register
+
+For a chosen date, show each stored employee's current row: check-in, check-out, net hours, source, note, breaks, and one status. Show `attendance_day_summary` for that date when a row exists. When the view returns nothing, show zero counts. Show the active headcount from `status = 'active'` and `deleted_at is null`. An empty day is a valid day. The screen does not invent people who are missing from `employees`.
+
+Statuses stay inside the ten values in the migration. A check-out before check-in is rejected.
+
+### 4. Pending review and corrections
+
+A person can resolve `Pending HR Review` and can correct a current row. The write is one transaction: insert `attendance_corrections` (field, previous, new, ASCII reason, actor), upsert the current attendance row, insert `audit_log` with action `write`. Correction rows are never updated or deleted. Notes stay ASCII. Insert a break only when that start is not already stored on the day's record. There is no delete grant to remove a duplicate.
+
+### 5. Leave
+
+List requests. Types: `sick`, `casual`, `emergency`, `other`. Creating a request waits on decision 9. Moving it waits on decision 10. The written path, once those answers exist, is manager then HR. Each step can store its note. The inbox procedure keeps drafting emails and does not approve, and it does not insert the row.
+
+Show leave balances and let an authorized person edit sick days, casual days, and the probation flag. Saving the flag leaves the day counts unchanged.
+
+### 6. Contracts
+
+List `contract_requests`, with open rows easy to see. Show subject, person when set, status, Drive link, and `closed_at`. A person sets status to `open`, `sent`, `completed`, or `voided`. Setting `completed` or `voided` sets `closed_at`. `open` and `sent` leave `closed_at` null. The screen does not call DocuSign.
+
+### 7. Audit and export
+
+Show `audit_log` as a read-only list. Export the attendance register and insert an `export` audit row for that export. Viewing or decrypting a secret, once that screen exists, inserts `view` or `decrypt`. Audit detail stays ASCII and holds no national ID, bank detail, or salary.
+
+### Phase 1 is done when
+
+- The two employees are visible and editable. A soft-deleted row leaves the working list. A `left` row stays on it.
+- A date's attendance and breaks match Neon. A date with no attendance rows shows zero counts, because the summary view returns no row.
+- A correction leaves the old correction row in place and changes only the current attendance row. A repeated break is not inserted.
+- Leave listing works. Filing and the approve path follow decisions 9 and 10, and email still cannot approve.
+- An open contract row is visible, including one with no Drive link and a null `closed_at`. `completed` and `voided` store `closed_at`.
+- Export and correction each append an audit row, and the app cannot delete audit or correction rows.
+- No secrets screen exists while the key is unset.
+
+The attendance watch still runs in a session. Phase 1 does not replace it and does not arm a schedule.
+
+## Phase 2 — Zoom forwarder
+
+Deliver join and leave events for meeting `88681417651`. Google Meet stays unused.
+
+The forwarder does not write `attendance_records`, does not insert breaks, does not set `source` to `ZOOM`, and does not insert an employee. Until Phase 3, the session remains the only attendance writer and `source` stays `SLACK`. A live read that cannot be done stays unverified. It is not an absence.
+
+Decision 8 still governs identity. An unmatched name is reported as not in the directory.
+
+## Phase 3 — Two Cloud Automations
+
+These run without the laptop. They are the first attendance writer and the first report that do not need this machine. The forwarder from Phase 2 only feeds them.
+
+1. **Zoom attendance.** This is the only writer for the Phase 2 feed. Join and leave events for `88681417651` upsert the current attendance row with `source` `ZOOM`, insert a break only when that start is not already stored, and insert an audit row. Same transaction rules as `db/attendance-writes.sql`. Same directory rule. A missing event does not set `Absent / LWOP` or `Unauthorized Absence`.
+2. **Day close.** Around 22:15 Asia/Karachi, read `attendance_day_summary` and the active-employee count (`status = 'active'` and `deleted_at is null`). When the summary view returns no row, the report says the recorded counts are zero. Send that report to Rana Asif and Gulnaz Akhtar only. Do not send it to Ammar. Do not post it in `#remote-attendance`.
+
+The file-before-the-flag check still applies before an automation marks someone absent: inbox, DMs, and today's exceptions. The Chrome fallback cannot run in this job. If the check cannot run, the status is `Pending HR Review`, not an absence.
+
+Phase 3 does not schedule the hourly inbox sweep, the CEO DM watch, the Adnan invoice watcher, inbox triage, screening, document QA, renewals, or the digest. Those stay on the session.
+
+## Secrets, when a key exists
+
+Independent of Zoom. Blocked until a person supplies the key through a secret store, not through the vault, git, or chat.
+
+Then add the screen for `employee_secrets`. Values are optional. Stored form is `v1:` AES-256-GCM. Decrypt throws on a missing key, a bad tag, or a value without the prefix. Opening a value writes `decrypt` on `audit_log`. Plaintext is not logged and is not written to the vault.
+
+## Later, already named
+
+Start these only after Phase 1 is in use. Each one needs its own schema migration. None of these tables exist.
+
+### Recruitment
+
+The shape `hr-screen` already assumes, and nothing beyond it:
+
+- A job: title, skills, minimum experience, salary band, notice expectations.
+- An advisory score with reasons a person can read. `isAiGenerated=false`.
+- Stage changes only by a person in the dashboard. A rejection stores a human-typed reason.
+- The session procedure keeps refusing to advance or reject on someone's behalf.
+
+### Payroll
+
+Only the constraints already written: money as `numeric(14,2)`; the retired app used a 1% gross-up; payslip PDFs stay outside the app. Screen design waits until payroll is actually in scope.
+
+### Compliance, calendars, notices
+
+The vault names these three and does not specify screens or tables. Specify them from a source at the time. Do not draft them from the retired app.
+
+## Will not build unless this plan is changed
+
+- Learning, benefits, and performance reviews.
+- A mail sender. Gmail stays read, label, and draft.
+- Hiring, firing, or leave approval by the agent.
+- A multi-agent framework, an orchestrator, or a vector store. Attendance's three roles stay one session, then the two automations in Phase 3.
+- DocuSign envelope creation or voiding. When DocuSign is connected, `hr-renewals` reconciles and a person approves any reminder. Issuance stays a human flow.
+- A deletion schedule for attendance or medical files, until a retention period is written down.
+- Any use of the red `hr` vault.
+
+## Working order
+
+1. Settle the sign-in decisions. Build Phase 1.
+2. Zoom forwarder.
+3. The two Cloud Automations.
+4. Secrets screen, whenever the key exists. It does not wait on Zoom and it does not block Zoom.
+5. Recruitment, then payroll, then compliance, calendars, and notices, each only when a person asks and the missing detail is supplied.
+
+Commit and push only when a person asks. `develop` can be created from the first commit on `master`. Day-to-day work lands on `develop`. `AGENTS.md` names `main` as the protected GitHub default. That protection is not recorded in the vault, and this repo has no commits to confirm it.
