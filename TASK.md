@@ -14,7 +14,7 @@ Inside a lane, run every task that is not `blocked`, in the order written. A `bl
 
 | Wave | Who runs | Starts when |
 |---|---|---|
-| 0 | One shell agent, tasks S1–S6 | Now. S2 waits on decision 2. S3 waits on decision 1. S4 does not. |
+| 0 | One shell agent, tasks S1–S6 | S1–S6 are `done`. Decisions 1 and 2 are answered. Wave 1 can start. |
 | 1 | Five agents, one lane each: D, A, L, C, U | S6 is `done`. Each lane runs every task that is not `blocked`, including L5 and U3. L3, L4, and U2 are skipped only while their decisions are unanswered. If a decision is already answered, that lane runs the task before its lane-complete task. |
 | 2 | One integration agent, tasks I1–I2 | D4, A4, L5, C3, and U3 are `done`. |
 | Resume | The lane agent that owns the task, then one I3 pass | Decision 3 unblocks U2 for the audit agent. Decision 9 unblocks L3 for the leave agent. Decision 10 unblocks L4 for the leave agent. One I3 pass then links only that feature. The other two stay off the nav while they are still `blocked`. |
@@ -52,8 +52,8 @@ Each Wave 1 agent may create files only inside its lane folder. It may import `d
 
 | Decision | Gates | Everything else |
 |---|---|---|
-| 1. Who signs in, which role, and who may change the directory, correct attendance, or edit leave balances | S3 | The human names each signer, one of the five role names, and those three permissions. A signer does not need an `employees` row. The role word does not imply a permission. S4 does not wait on this. Wave 1 waits on S6, which includes S3. |
-| 2. Framework and sign-in provider | S2 | Nothing in `dashboard/` until this is answered. The agent does not pick it. |
+| 1. Who signs in, which role, and who may change the directory, correct attendance, or edit leave balances | S3 | Answered. `hr@pixelette.tech` is `HR`. `admin@pixelette.tech` is `ADMIN`. Both may change the directory, correct attendance, and edit leave balances. Neither needs an `employees` row. Ammar and Bilal stay `EMPLOYEE` rows with no dashboard login. |
+| 2. Framework and sign-in provider | S2 | Answered. Next.js and Auth.js email and password. No public sign-up. Forgot password for both accounts. |
 | 3. Export file format | U2 | U1 does not wait. When this is answered, the audit agent runs U2, then I3 adds the nav link. |
 | 9. Who files a leave request | L3 | L1, L2, and L4 do not wait on this. When this is answered, the leave agent runs L3, then I3 adds the nav link. |
 | 10. Who may reject, cancel, or act with a null manager | L4 | L1, L2, and L3 do not wait on this. When this is answered, the leave agent runs L4, then I3 adds the nav link. |
@@ -66,7 +66,7 @@ Status values: `todo`, `blocked`, `doing`, `done`.
 
 ### S1. App login on Neon
 
-- Status: `todo`
+- Status: `done`
 - Depends on: nothing
 - Owns: the Neon login only. No application files.
 - Work: create a login that inherits the `hr_app` grants and nothing broader. Store the connection string in an env file that git ignores. Confirm it can `select` from `employees`. Confirm `update` and `delete` are rejected on `audit_log` and `attendance_corrections`. Confirm `delete` is rejected on `employees`, `employee_secrets`, `attendance_records`, `attendance_breaks`, `leave_requests`, `leave_balances`, and `contract_requests`.
@@ -74,23 +74,23 @@ Status values: `todo`, `blocked`, `doing`, `done`.
 
 ### S2. Application shell
 
-- Status: `blocked` on decision 2
-- Depends on: S1, and the human's choice of framework and sign-in provider
+- Status: `done`
+- Depends on: S1, and the human's choice of framework and sign-in provider. Both are settled: Next.js, Auth.js email and password, no public sign-up, forgot password for both accounts.
 - Owns: `dashboard/` project files, except the feature folders
 - Work: create the app in `dashboard/` with the chosen framework. It reads Neon through the env connection. It does not read `db/*.sql` at runtime. Vercel Root Directory stays `dashboard`.
 - Done when: the app starts locally and a server-side query returns Ammar Hanif and Syed Bilal Rashid.
 
 ### S3. Actor and permission gate
 
-- Status: `blocked` on decision 1
-- Depends on: S2, and the human's list of who signs in, which one of the five role names each signer has, and which of those people may change the directory, correct attendance, and edit leave balances
+- Status: `done`
+- Depends on: S2, and the human's list of who signs in, which one of the five role names each signer has, and which of those people may change the directory, correct attendance, and edit leave balances. That list is settled: `hr@pixelette.tech` is `HR`, `admin@pixelette.tech` is `ADMIN`, and both have all three permissions.
 - Owns: `dashboard/src/shell/actor.ts`
 - Work: store that list in the shell. Sign-in produces an actor id, the role the human wrote, and the three permissions the human set. A signer with no `employees` row is valid. Do not insert an employee to hold the role. Do not copy the sign-in role onto an existing employee row. `requireActor()` runs on the server. Helpers expose the three permissions. Do not invent roles or permissions for Rana, Gulnaz, or Ammar. Do not store Slack user `U0BE15JE5L5` on Ammar's row.
 - Done when: a signed-in request exposes the actor, the role the human wrote, and the three permissions, including for a signer who has no employee row. A missing session is rejected before any write. No new employee row was created for that signer.
 
 ### S4. Transaction and audit helper
 
-- Status: `todo` once S2 is done
+- Status: `done`
 - Depends on: S2
 - Owns: `dashboard/src/shell/db.ts`, `dashboard/src/shell/audit.ts`
 - Work: one transaction helper. One `insertAudit(actor, action, entityType, entityId, detail)` that inserts `audit_log` and never updates or deletes it. `action` is only `view`, `decrypt`, `export`, or `write`. Detail is ASCII and contains no national ID, bank detail, or salary.
@@ -98,7 +98,7 @@ Status values: `todo`, `blocked`, `doing`, `done`.
 
 ### S5. Empty feature slots
 
-- Status: `todo` once S2 is done
+- Status: `done`
 - Depends on: S2
 - Owns: `dashboard/src/shell/nav.ts`, and empty directories `dashboard/src/features/{directory,attendance,leave,contracts,audit}/`
 - Work: `nav.ts` exports an empty list. The home screen renders that list. Feature folders each contain a `README` of one line naming the lane. No feature UI.
@@ -106,7 +106,7 @@ Status values: `todo`, `blocked`, `doing`, `done`.
 
 ### S6. Shell is ready for parallel work
 
-- Status: `todo`
+- Status: `done`
 - Depends on: S1, S2, S3, S4, S5
 - Owns: nothing new
 - Work: confirm the checks below. Do not start a feature.

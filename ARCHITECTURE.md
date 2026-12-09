@@ -12,10 +12,10 @@ Operational knowledge lives in Pix Vault slug `operational-hr-vault`. The red `h
 
 | Piece | State |
 |---|---|
-| Neon `hr-manager` (`long-smoke-54327254`, `aws-eu-west-2`) | Migration `001_hr_first_slice` applied. Role `hr_app` is `nologin` and has no delete grant. |
+| Neon `hr-manager` (`long-smoke-54327254`, `aws-eu-west-2`) | Migrations `001_hr_first_slice` and `002_dashboard_signers` applied. Role `hr_app` is `nologin` and has no delete grant. |
 | `employees` | Two active rows, both role `EMPLOYEE`, start date and manager empty. Ammar Hanif (Slack `U02RCD68GPJ`, id 1). Syed Bilal Rashid (Slack `U09CK74P961`, id 2). |
 | Attendance, leave, contracts, secrets, audit | Tables exist. No attendance rows from the setup. No encryption key. No secret values. |
-| `dashboard/` | Empty directory. No sign-in, no screens. |
+| `dashboard/` | Next.js shell. Auth.js email and password. Home screen has no feature links. |
 | Agent runtime | No server, no scheduler. Six procedure files. A session runs them. |
 | Connectors on this project | Slack, Gmail, Drive, Neon, Pix Vault. DocuSign is not connected. The Slack connector is user `U0BE15JE5L5`, `hr@pixelette.tech`. That identity is the HR mailbox. It is not Ammar's employee row (`U02RCD68GPJ`). |
 | Cloud Agent check (9 Dec 2026) | Slack, Gmail, and Neon were checked from a cloud run. Those connections are separate from the ones on this machine. |
@@ -62,7 +62,7 @@ The agent does not approve leave, hire, reject, issue a contract, or insert an e
 
 | Path | Role |
 |---|---|
-| `dashboard/` | The app. Empty. Vercel, when connected, deploys this directory only (Root Directory `dashboard`). |
+| `dashboard/` | The Next.js app. Vercel, when connected, deploys this directory only (Root Directory `dashboard`). |
 | `db/migrations/001_hr_first_slice.sql` | The schema. Applied to Neon. Further schema changes are new committed migrations. `db push` is not the path. |
 | `db/attendance-writes.sql` | The statement shapes the attendance writer uses. Not a migration. |
 | `skills/*/SKILL.md` | The agent procedures. |
@@ -71,7 +71,7 @@ The agent does not approve leave, hire, reject, issue a contract, or insert an e
 
 The app uses Neon directly. It does not read the SQL files at deploy time. Database files stay outside `dashboard/`.
 
-The application framework and the sign-in provider are not chosen. The retired app was Next.js. That is not a decision for this app.
+The app is Next.js. Sign-in is email and password through Auth.js, with no public sign-up. `hr@pixelette.tech` and `admin@pixelette.tech` can reset a forgotten password.
 
 ## Data
 
@@ -135,7 +135,7 @@ Until a framework is chosen, these are the surfaces, each one backed by a table 
 
 | Surface | What a person does there |
 |---|---|
-| Sign-in | Identifies the actor for the audit log and for the role check. The provider is not chosen. |
+| Sign-in | Email and password through Auth.js. Identifies the actor for the audit log and for the role check. No public sign-up. |
 | Directory | Working list is `deleted_at is null`, both `active` and `left`. Create and edit a person. Soft-delete sets `deleted_at` and drops the row off that list. The agent will not insert employees. Both current rows still need a start date and a manager once a person sets them. |
 | Attendance register | One day: times, net hours, source, note, breaks, one status, and the day summary. A day with no attendance rows has no summary row. The screen shows zero counts. Check-out cannot be before check-in. |
 | Review and correction | Resolve `Pending HR Review`. A change writes `attendance_corrections` first, then updates the current row, then writes `audit_log`. A second pass does not insert a duplicate break. |
@@ -147,11 +147,13 @@ Until a framework is chosen, these are the surfaces, each one backed by a table 
 
 National ID and bank details get a screen only after a human chooses the key. That screen stores ciphertext and writes a `decrypt` audit row when a value is opened. It has no plaintext field that skips encryption.
 
-### Who can sign in is unresolved
+### Who can sign in
 
-`employees.role` is one column. The two stored people are both `EMPLOYEE`. Rana Asif and Gulnaz Akhtar receive the daily report and are not employee rows. Ammar Hanif is the operator in the attendance procedure and is stored as `EMPLOYEE`. The Slack connector `U0BE15JE5L5` is not his employee row.
+`hr@pixelette.tech` signs in as `HR`. `admin@pixelette.tech` signs in as `ADMIN`. Both may change the directory, correct attendance, and edit leave balances. Neither account needs an `employees` row.
 
-Sign-in identities and the attendance directory are not the same list today. The build records, from a person, who signs in and which role each one has. It does not infer `ADMIN`, `HR`, or `CEO` from the two employee rows.
+`employees.role` is one column. The two stored people are both `EMPLOYEE`. Rana Asif and Gulnaz Akhtar receive the daily report and are not employee rows. Ammar Hanif is the operator in the attendance procedure and is stored as `EMPLOYEE`. The Slack connector `U0BE15JE5L5` is not his employee row. Neither Ammar nor Bilal has a dashboard login. Do not copy a sign-in role onto an employee row.
+
+Sign-in identities and the attendance directory are separate lists. The build does not infer `ADMIN`, `HR`, or `CEO` from the two employee rows.
 
 Server-side checks use that role. Hidden buttons are not the control. The actions already named are:
 
