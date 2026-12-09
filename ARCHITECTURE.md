@@ -20,8 +20,8 @@ Operational knowledge lives in Pix Vault slug `operational-hr-vault`. The red `h
 | Connectors on this project | Slack, Gmail, Drive, Neon, Pix Vault. DocuSign is not connected. The Slack connector is user `U0BE15JE5L5`, `hr@pixelette.tech`. That identity is the HR mailbox. It is not Ammar's employee row (`U02RCD68GPJ`). |
 | Cloud Agent check (9 Dec 2026) | Slack, Gmail, and Neon were checked from a cloud run. Those connections are separate from the ones on this machine. |
 | Zoom | Standing meeting `88681417651` (`https://us06web.zoom.us/j/88681417651`). No join/leave forwarder. Google Meet is retired. |
-| Git | `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. Local branch `master`. Nothing committed or pushed. `develop` does not exist yet. |
-| `TASK.md` | Named in [AGENTS.md](AGENTS.md). The file is not in the repo. |
+| Git | `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. `main` is the published branch and the GitHub default. `develop` does not exist yet. |
+| `TASK.md` | Phase 1 dashboard task list. One shell, then five feature lanes, then integration. |
 
 ## Two planes
 
@@ -99,13 +99,13 @@ One current row per employee per date. Check-in, check-out, net hours (`numeric(
 
 `Present`, `Late`, `Early Departure`, `Approved Leave`, `Sick Leave (Verified)`, `Sick Leave (Pending Medical Certificate)`, `Casual Leave`, `Absent / LWOP`, `Unauthorized Absence`, `Pending HR Review`.
 
-A second write upserts that row. Check-out, when both times are set, must be at or after check-in (`attendance_records_times_check`). Source stays `SLACK` until the Phase 3 attendance automation writes from the Zoom forwarder. The forwarder does not write and does not change `source`. A note may record a live Zoom read time. If check-in is missing, net hours stay null and the status is `Pending HR Review`.
+A second write upserts that row. A null check-in, check-out, net hours, or note keeps the value already stored. Status is always written. Check-out, when both times are set, must be at or after check-in (`attendance_records_times_check`). Source stays `SLACK` until the Phase 3 attendance automation writes from the Zoom forwarder. The forwarder does not write and does not change `source`. A note may record a live Zoom read time. If check-in is missing, net hours stay null and the status is `Pending HR Review`.
 
 `attendance_day_summary` counts each status for dates that already have attendance rows. A date with no rows returns no summary row. The view does not emit zeros. The report and the register say the counts are zero when the view returns nothing. Active headcount is a separate query.
 
 ### `attendance_breaks`
 
-Child of the day's record. Start, optional end, ASCII note. No uniqueness key. `hr_app` cannot delete a break, and `db/attendance-writes.sql` only inserts one. A second pass must not insert a break the day's record already has. The meeting-watch procedure says not to delete breaks.
+Child of the day's record. Start, optional end, ASCII note. No uniqueness key. `hr_app` cannot delete a break. `db/attendance-writes.sql` inserts one only when that start is not already stored. The meeting-watch procedure says not to delete breaks.
 
 ### `attendance_corrections`
 

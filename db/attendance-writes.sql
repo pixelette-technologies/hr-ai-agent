@@ -20,14 +20,16 @@
 --   <net_hours or null>, '<SLACK or ZOOM>', '<ascii note or null>', '<one status>', now()
 -- )
 -- on conflict (employee_id, work_date) do update set
---   check_in = excluded.check_in,
---   check_out = excluded.check_out,
---   net_hours = excluded.net_hours,
+--   check_in = coalesce(excluded.check_in, attendance_records.check_in),
+--   check_out = coalesce(excluded.check_out, attendance_records.check_out),
+--   net_hours = coalesce(excluded.net_hours, attendance_records.net_hours),
 --   source = excluded.source,
---   note = excluded.note,
+--   note = coalesce(excluded.note, attendance_records.note),
 --   status = excluded.status,
 --   updated_at = now()
 -- returning id, status;
+-- A null check-in, check-out, net hours, or note keeps the stored value.
+-- Status is always sent. Source stays SLACK until the Phase 3 automation.
 
 -- A fix is a new correction row, then the upsert above. Do not update corrections.
 -- insert into attendance_corrections (
@@ -37,9 +39,14 @@
 --   '<ascii reason>', '<actor>'
 -- );
 
--- Breaks hang off the day's record.
+-- Breaks hang off the day's record. Insert only when that start is not already stored.
 -- insert into attendance_breaks (attendance_record_id, started_at, ended_at, note)
--- values (<attendance_record_id>, <started_at>, <ended_at or null>, '<ascii note or null>');
+-- select <attendance_record_id>, <started_at>, <ended_at or null>, <ascii note or null>
+-- where not exists (
+--   select 1 from attendance_breaks
+--   where attendance_record_id = <attendance_record_id>
+--     and started_at = <started_at>
+-- );
 
 -- Every attendance write also appends an audit row.
 -- insert into audit_log (actor, action, entity_type, entity_id, detail)
