@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "shell-check": "tsx scripts/shell-check.ts"
+    "shell-check": "tsx scripts/shell-check.ts",
+    "zoom-check": "tsx src/features/zoom/check.ts"
   },
   "dependencies": {
     "next": "16.5.1",

@@ -56,7 +56,7 @@ flowchart LR
   Fwd --> Zoom
 ```
 
-The agent does not approve leave, hire, reject, issue a contract, or insert an employee. The dashboard does not watch Zoom, send Slack, or send email.
+The agent does not approve leave, hire, reject, issue a contract, or insert an employee. The dashboard screens do not watch Zoom, send Slack, or send email. The deployed app exposes `POST /api/zoom`, which only stores join and leave events.
 
 ## Repository
 
@@ -87,7 +87,7 @@ Name, work email, Slack user id, one `role` column, manager, start date, status 
 
 `status` and `deleted_at` are independent. `left` keeps the person on the working list. `deleted_at` removes them from that list and keeps the row. The attendance writer and the active headcount use `status = 'active'` and `deleted_at is null` together.
 
-The attendance writer matches a person on `slack_user_id`. There is no Zoom user id column. How a Zoom display name becomes that Slack id is undecided. No matching row means no database write and no absent mark. The person is named in the session note and in the daily report under "not in the directory". Do not store the connector identity `U0BE15JE5L5` on Ammar's row. His employee Slack id is `U02RCD68GPJ`. The meeting-watch skill text still pairs him with `hr@pixelette.tech`. That address is the connector.
+The attendance writer matches a person on `slack_user_id`. There is no Zoom user id column. Decision 8 is answered for now: a Zoom display name matches `full_name` when its words are a contiguous slice of that name, ignoring case and extra spaces. Exactly one active row with a Slack id is a match. Zero matches or two matches mean no database write and no absent mark. The person is named in the session note and in the daily report under "not in the directory". Do not store the connector identity `U0BE15JE5L5` on Ammar's row. His employee Slack id is `U02RCD68GPJ`. The meeting-watch skill text still pairs him with `hr@pixelette.tech`. That address is the connector.
 
 ### `employee_secrets`
 
@@ -196,7 +196,7 @@ Two bases, in order: the channel, then Zoom. Formal reads are the stand-up windo
 
 Before any absence flag, the session checks that person's HR email for at least the last 14 days, their recent DMs, today's exceptions, and the vault. A broken Gmail connector is not a reason to skip the inbox. "Inbox unverified" is allowed only after every path has failed.
 
-A Zoom or Slack display name is not a person. Resolve it to `employees.slack_user_id` before a write.
+A Zoom or Slack display name is not a person. Resolve a Zoom display name to `employees.slack_user_id` with the decision 8 word match before a write. A Slack name still has to become that same Slack id before a write.
 
 Screen-sharing status (on or off) may be recorded when the role requires it. The content of a shared screen is never captured. There is no screen-sharing column. That observation stays in the session report.
 
@@ -225,12 +225,12 @@ Session notes go to `operational-hr-vault` through the vault tools. They record 
 
 ## Later runtime
 
-The working order is the dashboard, then a Zoom forwarder for meeting `88681417651`, then two Cloud Automations. The forwarder delivers join and leave events. It does not write attendance, does not set `source` to `ZOOM`, and does not insert an employee.
+The working order is the dashboard, then a Zoom forwarder for meeting `88681417651`, then two Cloud Automations. The forwarder writes join and leave events to an append-only table. It does not write attendance, does not set `source` to `ZOOM`, and does not insert an employee. Phase 3 reads that table.
 
 1. The attendance automation is the only writer for that feed. It upserts the current row, inserts a break only when that break is not already stored, and inserts an audit row. `source` becomes `ZOOM` for those writes. A missing event is not an absence. Until this automation exists, the session remains the only writer and `source` stays `SLACK`.
 2. Around 22:15 Asia/Karachi the day-close automation reads the summary and the active headcount, says zero when the summary view returns no row, and sends the same report to Rana and Gulnaz.
 
-How a Zoom participant becomes `employees.slack_user_id` is undecided. There is no Zoom id column. An unmatched name is reported and is not inserted.
+Decision 8 answers how a Zoom participant becomes `employees.slack_user_id`. There is no Zoom id column. An unmatched or ambiguous name is reported and is not inserted.
 
 Those two automations replace the laptop-bound attendance write and the laptop-bound report. They do not become a multi-agent platform. The hourly inbox sweep, the CEO DM watch, the Adnan invoice watcher, document QA, screening, renewals, and the digest stay session procedures. The Chrome inbox fallback stays on this machine.
 

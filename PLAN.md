@@ -26,7 +26,7 @@ A person answers these. The implementation does not pick for them.
 5. **Medical-certificate rules.** Same-day prescription and conversion from sick to casual are not confirmed. The leave verifier recommends and escalates. A person sets the status.
 6. **Encryption key.** Not chosen. Do not invent one. The secrets screen waits on this decision. The rest of the dashboard does not.
 7. **Retention.** No numeric retention period is recorded for attendance or medical certificates. Do not build a deletion job.
-8. **Zoom participant to Slack id.** There is no Zoom id column. Writes match `employees.slack_user_id`. How a join/leave event becomes that id is open. Until it is answered, an unmatched display name is reported under "not in the directory" and is not inserted. Phase 2 and Phase 3 do not invent the match.
+8. **Zoom participant to Slack id.** Answered for now. There is no Zoom id column. A join or leave display name becomes `employees.slack_user_id` by a whole-word match on `employees.full_name`. Ignore letter case and extra spaces. The display name matches when its words are a contiguous slice of the full name, in the same order. `Bilal`, `Bilal Rashid`, and `Syed Bilal Rashid` match Syed Bilal Rashid. `Ammar` and `Ammar Hanif` match Ammar Hanif. A single leading or trailing word matches too, so `Syed`, `Rashid`, and `Hanif` match those same rows. Use the row only when `status` is `active`, `deleted_at` is null, `slack_user_id` is set, and exactly one row matches. Zero matches or two matches are reported under "not in the directory" and are not inserted. Do not mark them absent. Phase 2 and Phase 3 use this rule.
 9. **Who files a leave request.** Answered. `hr@pixelette.tech` and `admin@pixelette.tech` may create a `leave_requests` row. Any other actor is rejected. The HR agent does not create a request from Slack or email. `hr-inbox` still only drafts. Email stays outside the app, and this task does not approve the request.
 10. **Leave actors.** Answered. The written path stays manager, then HR. `hr@pixelette.tech` and `admin@pixelette.tech` may approve, reject, and cancel. When `manager_id` is null, those same two accounts may take the manager step. When a manager is set, that step stays with the manager. An `EMPLOYEE` session cannot approve. Email never approves. The database check still allows any status jump, so the app enforces this path.
 
@@ -90,9 +90,13 @@ The attendance watch still runs in a session. Phase 1 does not replace it and do
 
 Deliver join and leave events for meeting `88681417651`. Google Meet stays unused.
 
+Events wait in `zoom_participant_events` on Neon `hr-manager`, added by `db/migrations/003_zoom_participant_events.sql`. A row stores the meeting id, joined or left, the display name, the event time, and the decision 8 label: one `slack_user_id`, or not in the directory. The app role may insert and select those rows, and may not update or delete them. This table is not `attendance_records`.
+
 The forwarder does not write `attendance_records`, does not insert breaks, does not set `source` to `ZOOM`, and does not insert an employee. Until Phase 3, the session remains the only attendance writer and `source` stays `SLACK`. A live read that cannot be done stays unverified. It is not an absence.
 
-Decision 8 still governs identity. An unmatched name is reported as not in the directory.
+Decision 8 is answered. An unmatched or ambiguous display name is stored as not in the directory.
+
+Zoom sends `meeting.participant_joined` and `meeting.participant_left` to `POST /api/zoom` on the deployed dashboard. That route checks Zoom's signature and inserts `zoom_participant_events`. The screens do not watch Zoom. The secret token lives in `ZOOM_WEBHOOK_SECRET_TOKEN` in an env file. It is not in git, the vault, or chat. The app is created on the Zoom account that owns meeting `88681417651` and is not published to the Marketplace. Every other meeting id is dropped.
 
 ## Phase 3 — Two Cloud Automations
 
