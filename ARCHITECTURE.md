@@ -15,7 +15,7 @@ Operational knowledge lives in Pix Vault slug `operational-hr-vault`. The red `h
 | Neon `hr-manager` (`long-smoke-54327254`, `aws-eu-west-2`) | Migrations `001_hr_first_slice` and `002_dashboard_signers` applied. Role `hr_app` is `nologin` and has no delete grant. |
 | `employees` | Two active rows, both role `EMPLOYEE`, start date and manager empty. Ammar Hanif (Slack `U02RCD68GPJ`, id 1). Syed Bilal Rashid (Slack `U09CK74P961`, id 2). |
 | Attendance, leave, contracts, secrets, audit | Tables exist. No attendance rows from the setup. No encryption key. No secret values. |
-| `dashboard/` | Next.js shell. Auth.js email and password. Home screen has no feature links. |
+| `dashboard/` | Next.js app. Auth.js email and password. Home nav lists directory, attendance, leave requests, file leave, leave moves, leave balances, the contract queue, the audit log, and CSV attendance export. |
 | Agent runtime | No server, no scheduler. Six procedure files. A session runs them. |
 | Connectors on this project | Slack, Gmail, Drive, Neon, Pix Vault. DocuSign is not connected. The Slack connector is user `U0BE15JE5L5`, `hr@pixelette.tech`. That identity is the HR mailbox. It is not Ammar's employee row (`U02RCD68GPJ`). |
 | Cloud Agent check (9 Dec 2026) | Slack, Gmail, and Neon were checked from a cloud run. Those connections are separate from the ones on this machine. |

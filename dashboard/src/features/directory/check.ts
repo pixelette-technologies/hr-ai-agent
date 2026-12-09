@@ -57,7 +57,8 @@ function scanSources(): void {
     assert(!/\bdelete\s+from\b/i.test(source), `${name} deletes rows`);
   }
   const navSource = readFileSync(new URL("../../shell/nav.ts", import.meta.url), "utf8");
-  assert(!navSource.includes("features/"), "nav.ts imports a feature");
+  assert(navSource.includes("@/features/directory"), "nav.ts does not mount directory");
+  assert(navSource.includes("directoryNav"), "nav.ts omits the directory link");
 }
 
 function probeInput(overrides: Partial<DirectoryInput> = {}): DirectoryInput {

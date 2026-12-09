@@ -59,7 +59,8 @@ function scanSources(): void {
     assert(!/\bupdate\s+audit_log\b/i.test(source), `${name} updates the audit log`);
   }
   const navSource = readFileSync(new URL("../../shell/nav.ts", import.meta.url), "utf8");
-  assert(!navSource.includes("features/attendance"), "nav.ts imports attendance");
+  assert(navSource.includes("@/features/attendance"), "nav.ts does not mount attendance");
+  assert(navSource.includes("attendanceNav"), "nav.ts omits the attendance link");
   const writeSource = readFileSync(new URL("./write.ts", import.meta.url), "utf8");
   assert(writeSource.includes("withTransaction"), "attendance writes are not in a transaction");
   assert(writeSource.includes("insertAudit"), "attendance writes skip the audit log");

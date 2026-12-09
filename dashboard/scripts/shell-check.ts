@@ -51,16 +51,27 @@ async function main(): Promise<void> {
     "Syed Bilal Rashid was not returned",
   );
 
-  const roles = await query<{ role: string; slack_user_id: string | null }>(
-    "select role, slack_user_id from employees order by id",
+  const named = await query<{ role: string }>(
+    `select role
+     from employees
+     where full_name in ('Ammar Hanif', 'Syed Bilal Rashid')`,
   );
-  assert(roles.rows.length === 2, "employee count changed");
+  assert(named.rows.length === 2, "Ammar or Bilal is missing");
   assert(
-    roles.rows.every((row) => row.role === "EMPLOYEE"),
+    named.rows.every((row) => row.role === "EMPLOYEE"),
     "an employee role was changed",
   );
+  const signers = await query<{ n: number }>(
+    `select count(*)::int as n
+     from employees
+     where lower(work_email) in ('hr@pixelette.tech', 'admin@pixelette.tech')`,
+  );
+  assert(Number(signers.rows[0]?.n ?? 0) === 0, "a signer was inserted as an employee");
+  const slack = await query<{ slack_user_id: string | null }>(
+    "select slack_user_id from employees",
+  );
   assert(
-    roles.rows.every((row) => row.slack_user_id !== "U0BE15JE5L5"),
+    slack.rows.every((row) => row.slack_user_id !== "U0BE15JE5L5"),
     "the connector slack id is stored on an employee",
   );
 
@@ -113,9 +124,28 @@ async function main(): Promise<void> {
   }
   assert(!outsider, "an unknown email became an actor");
 
-  assert(nav.length === 0, "nav is not empty");
+  const mounted = [
+    ["/directory", "Directory"],
+    ["/attendance", "Attendance"],
+    ["/leave", "Leave requests"],
+    ["/leave#file-leave", "File leave"],
+    ["/leave#leave-moves", "Leave moves"],
+    ["/leave/balances", "Leave balances"],
+    ["/contracts", "Contract queue"],
+    ["/audit", "Audit log"],
+    ["/audit/export", "Attendance export"],
+  ] as const;
+  assert(nav.length === mounted.length, "nav is missing a Phase 1 link");
+  for (const [href, label] of mounted) {
+    assert(
+      nav.some((item) => item.href === href && item.label === label),
+      `nav is missing ${label}`,
+    );
+  }
   const navSource = readFileSync(new URL("../src/shell/nav.ts", import.meta.url), "utf8");
-  assert(!navSource.includes("features/"), "nav.ts imports a feature");
+  for (const feature of ["directory", "attendance", "leave", "contracts", "audit"]) {
+    assert(navSource.includes(`@/features/${feature}`), `nav.ts does not import ${feature}`);
+  }
 
   const beforeRollback = await countAudit();
   let rolledBack = false;
