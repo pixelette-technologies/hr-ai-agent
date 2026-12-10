@@ -15,6 +15,8 @@ declare
   v_audit_after integer;
   v_updated_before timestamptz;
   v_updated_after timestamptz;
+  v_shift_end timestamptz := (timestamp '2026-12-10 22:00:00' at time zone 'Asia/Karachi');
+  v_expected text;
 begin
   select ar.check_in, ar.check_out, ar.status, ar.source, ar.updated_at, ar.id
     into v_check_in, v_check_out, v_status, v_source, v_updated_before, v_record_id
@@ -27,10 +29,20 @@ begin
     raise exception 'missing Bilal attendance row for 2026-12-10';
   end if;
 
-  if v_status is distinct from 'Present'
-     or v_source is distinct from 'ZOOM'
+  if v_source is distinct from 'ZOOM'
      or v_check_in is distinct from (timestamp '2026-12-10 13:00:00' at time zone 'Asia/Karachi') then
-    raise exception 'Bilal 2026-12-10 row is not Present/ZOOM/13:00';
+    raise exception 'Bilal 2026-12-10 row is not ZOOM with check-in 13:00';
+  end if;
+
+  -- On time at 13:00. Early only after 22:00 when checkout is earlier.
+  v_expected := 'Present';
+  if v_check_out is not null
+     and v_check_out < v_shift_end
+     and (
+       date '2026-12-10' < (timezone('Asia/Karachi', now()))::date
+       or now() >= v_shift_end
+     ) then
+    v_expected := 'Early Departure';
   end if;
 
   -- Checkout may fill later from a leave after the 16:30 cutoff. Test-window
@@ -44,13 +56,39 @@ begin
     raise exception 'Bilal 2026-12-10 must not have breaks from test events';
   end if;
 
+  -- The function walks every participant for the date. Roll back afterward.
+  perform apply_zoom_attendance(date '2026-12-10');
+
+  select ar.check_in, ar.status, ar.source
+    into v_check_in, v_status, v_source
+  from attendance_records ar
+  where ar.id = v_record_id;
+
+  if v_source is distinct from 'ZOOM'
+     or v_check_in is distinct from (timestamp '2026-12-10 13:00:00' at time zone 'Asia/Karachi')
+     or v_status is distinct from v_expected then
+    raise exception 'Bilal 2026-12-10 after apply expected % / 13:00 / ZOOM, got %', v_expected, v_status;
+  end if;
+
+  select count(*)::integer into v_breaks
+  from attendance_breaks b
+  where b.attendance_record_id = v_record_id
+    and b.started_at < (timestamp '2026-12-10 16:30:00' at time zone 'Asia/Karachi');
+
+  if v_breaks <> 0 then
+    raise exception 'Bilal 2026-12-10 must not have breaks from test events';
+  end if;
+
+  select ar.updated_at into v_updated_before
+  from attendance_records ar
+  where ar.id = v_record_id;
+
   select count(*)::integer into v_audit_before
   from audit_log
   where entity_type = 'attendance_records'
     and entity_id = v_record_id::text
     and actor = 'zoom-attendance';
 
-  -- The function walks every participant for the date. Roll back afterward.
   select out_action into v_action
   from apply_zoom_attendance(date '2026-12-10')
   where out_slack_user_id = 'U09CK74P961';
