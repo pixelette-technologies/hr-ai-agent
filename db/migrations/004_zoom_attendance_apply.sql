@@ -28,6 +28,7 @@ declare
   v_existing_out timestamptz;
   v_existing_net numeric(4, 2);
   v_existing_status text;
+  v_existing_note text;
   v_has_correction boolean;
   v_check_in timestamptz;
   v_check_out timestamptz;
@@ -39,7 +40,7 @@ declare
   v_break_end timestamptz;
   v_break_secs numeric := 0;
   v_span_secs numeric;
-  v_changed boolean;
+  v_row_changed boolean;
   v_breaks_added integer;
   v_record_id bigint;
   v_is_bilal_exception boolean;
@@ -50,6 +51,11 @@ begin
   if p_work_date is null then
     raise exception 'work_date is required';
   end if;
+
+  -- One writer at a time for this Pakistan date.
+  perform pg_advisory_xact_lock(
+    hashtextextended('apply_zoom_attendance:' || p_work_date::text, 0)
+  );
 
   v_day_start := (p_work_date::timestamp at time zone v_tz);
   v_day_end := ((p_work_date + 1)::timestamp at time zone v_tz);
@@ -74,6 +80,7 @@ begin
     v_existing_out := null;
     v_existing_net := null;
     v_existing_status := null;
+    v_existing_note := null;
     v_has_correction := false;
     v_check_in := null;
     v_check_out := null;
@@ -81,7 +88,7 @@ begin
     v_note := null;
     v_last_kind := null;
     v_break_secs := 0;
-    v_changed := false;
+    v_row_changed := false;
     v_breaks_added := 0;
     v_record_id := null;
     v_is_bilal_exception := false;
@@ -110,12 +117,13 @@ begin
       and r.slack_user_id = 'U09CK74P961'
     );
 
-    select ar.id, ar.source, ar.check_in, ar.check_out, ar.net_hours, ar.status
+    select ar.id, ar.source, ar.check_in, ar.check_out, ar.net_hours, ar.status, ar.note
       into v_existing_id, v_existing_source, v_existing_in, v_existing_out,
-           v_existing_net, v_existing_status
+           v_existing_net, v_existing_status, v_existing_note
     from attendance_records ar
     where ar.employee_id = v_emp_id
-      and ar.work_date = p_work_date;
+      and ar.work_date = p_work_date
+    for update;
 
     if v_existing_id is not null and v_existing_source = 'SLACK' then
       out_employee_id := v_emp_id;
@@ -242,31 +250,40 @@ begin
       v_net := null;
     end if;
 
-    v_changed := false;
     if v_existing_id is null then
-      v_changed := true;
+      v_row_changed := true;
     elsif v_existing_in is distinct from v_check_in
        or v_existing_out is distinct from v_check_out
        or v_existing_net is distinct from v_net
        or v_existing_status is distinct from v_status
-       or v_existing_source is distinct from 'ZOOM' then
-      v_changed := true;
+       or v_existing_source is distinct from 'ZOOM'
+       or (
+         v_note is not null
+         and v_existing_note is distinct from v_note
+       ) then
+      v_row_changed := true;
+    else
+      v_row_changed := false;
     end if;
 
-    insert into attendance_records (
-      employee_id, work_date, check_in, check_out, net_hours, source, note, status, updated_at
-    ) values (
-      v_emp_id, p_work_date, v_check_in, v_check_out, v_net, 'ZOOM', v_note, v_status, now()
-    )
-    on conflict (employee_id, work_date) do update set
-      check_in = excluded.check_in,
-      check_out = excluded.check_out,
-      net_hours = excluded.net_hours,
-      source = excluded.source,
-      note = coalesce(excluded.note, attendance_records.note),
-      status = excluded.status,
-      updated_at = now()
-    returning id into v_record_id;
+    if v_row_changed then
+      insert into attendance_records (
+        employee_id, work_date, check_in, check_out, net_hours, source, note, status, updated_at
+      ) values (
+        v_emp_id, p_work_date, v_check_in, v_check_out, v_net, 'ZOOM', v_note, v_status, now()
+      )
+      on conflict (employee_id, work_date) do update set
+        check_in = excluded.check_in,
+        check_out = excluded.check_out,
+        net_hours = excluded.net_hours,
+        source = excluded.source,
+        note = coalesce(excluded.note, attendance_records.note),
+        status = excluded.status,
+        updated_at = now()
+      returning id into v_record_id;
+    else
+      v_record_id := v_existing_id;
+    end if;
 
     v_breaks_added := 0;
     prev_kind := null;
@@ -304,14 +321,13 @@ begin
         );
         if found then
           v_breaks_added := v_breaks_added + 1;
-          v_changed := true;
         end if;
       end if;
       prev_kind := ev.event_kind;
       prev_at := ev.occurred_at;
     end loop;
 
-    if v_changed then
+    if v_row_changed or v_breaks_added > 0 then
       insert into audit_log (actor, action, entity_type, entity_id, detail)
       values (
         v_actor,
@@ -327,7 +343,10 @@ begin
 
     out_employee_id := v_emp_id;
     out_slack_user_id := r.slack_user_id;
-    out_action := case when v_changed then 'upserted' else 'unchanged' end;
+    out_action := case
+      when v_row_changed or v_breaks_added > 0 then 'upserted'
+      else 'unchanged'
+    end;
     out_attendance_record_id := v_record_id;
     return next;
   end loop;
