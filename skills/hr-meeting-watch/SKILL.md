@@ -66,7 +66,7 @@ Always verify on TWO independent bases, in this order: **(1) #remote-attendance 
 - All reminders polite and brief; HR tone, no accusations ("why are you late" → "we haven't seen your check-in — everything OK?").
 - **No PII into the vault; attendance results are names + times only.**
 - **Dev-DB writes: ASCII only** — the embedded postgres (WIN1252) rejects Unicode arrows/em-dashes; use plain ASCII in note/detail fields.
-- **Screen-monitoring proportionality:** record participant names / join-state / **screen-sharing status (on/off) only**. NEVER capture, describe, or log the *content* of anyone's shared screen (see vault `Topics/uk-employee-monitoring-hr-data`). Screen-sharing during working hours is mandated by the BDE/BDM offer letters, so its on/off *status* is in scope — its content is not.
+- **Screen-monitoring proportionality:** record participant names and join-state. Do not record screen-sharing on/off. NEVER capture, describe, or log the *content* of anyone's shared screen (see vault `Topics/uk-employee-monitoring-hr-data`).
 
 ---
 
@@ -89,21 +89,21 @@ Requires the Claude Chrome extension. Load browser tools via ToolSearch (`tabs_c
 
 - **~12:50 PM:** open the standing Zoom link. Join **muted, camera off** only when a live participant list can be read. Do not open Google Meet.
 - **CONTINUOUS SAMPLING (lesson 2026-07-10):** during **12:57–13:06** read the participant list EVERY MINUTE. Each read must be FRESH — a new full `read_page`/screenshot; NEVER re-read a cached `ref_id` (Meet's tree serves stale data; a byte-identical repeat is a red flag, not a confirmation). Record exact first-seen time per person. After 13:06, thin to ~every 3 min to 13:10.
-- **Record per person:** meeting join time · attendance status · **screen-sharing status (on/off) if required** (status only, never content).
+- **Record per person:** meeting join time and attendance status. Do not record screen-sharing status.
 - **Cross-check #remote-attendance (C046Y5H1S9Z):** read since ~11:30 AM. The directory is the `employees` table in Neon `hr-manager`, and it starts empty. Do not use the old short name list. Do not insert an employee from a Slack or Zoom display name. A database status is written only for a person already stored, matched on `slack_user_id`. Anyone else is named in the session note and in the report under "not in the directory", with the evidence time, and is not marked absent in the database.
-- **Flag (to the Reporting Agent, not the person):** absent from meeting · no Slack attendance/update · late join (13:01–13:10) · missing screen sharing when required.
+- **Flag (to the Reporting Agent, not the person):** absent from meeting · no Slack attendance/update · late join. On time is a first join at or before **13:05** (5 minutes after 13:00). A first join after 13:05 is Late.
 - **Benefit-of-the-doubt (hard):** a person absent from a *sampled* read is "not observed", never "late" — uncertain join time = record "unverified" and side with the person. A punctuality flag requires continuous fresh coverage of the window.
 - **Identity-resolution (hard):** a participant name is NOT a person. Resolve a Zoom display name to `employees.slack_user_id` before any database write. Ignore case and extra spaces. The display name matches `full_name` when its words are a contiguous slice of that name, in order. Exactly one active row with a Slack id is the person. Zero matches or two matches → do not invent a row, and do not mark that person absent. Call them unresolved in the session note.
 - Leave the meeting after the final reading. Produce the **stand-up attendance report** (names/times/status/sharing/flags) → Reporting Agent.
 
-**FRIDAY RULE (Jummah grace):** two-pass. Pass 1 at 13:10 = interim table, **no reminder DMs** (Friday prayer 1:00–2:00 PM PKT; team back by 2 PM). Pass 2 at ~14:05 = final: on-time · returned by 2 PM (fine) · still missing after 2 PM (only these get a Jummah-aware polite DM). Arm both crons on Fridays.
+**FRIDAY:** same check-in as every other workday. On time is a first join at or before **13:05**. A first join after 13:05 is Late. There is no separate return time.
 
 ## 1B. End-of-shift monitoring — 9:50 PM – 10:15 PM PKT
 
 Workday ends **22:00 PKT** (1 PM start + 8h net + breaks).
 
 - **~21:50 PM — evening Zoom watch:** open the standing Zoom link, muted, only when a live participant list can be read. Per-minute fresh reads 21:55–22:12 (same sampling + identity rules). Record **last-seen per person** — left before 22:00 vs 22:00–22:10 vs still in. Leave after the 22:12 read. If the live read cannot be done, last-seen stays unverified.
-- **Detect:** early departure (left before shift completion) · unexpected disconnect · leaving before 22:00 without approval · record leave/sign-off time.
+- **Detect:** early departure (checkout before 22:00, assigned only once 22:00 has passed) · unexpected disconnect · record leave/sign-off time. A leave earlier in the shift is a break until 22:00. When someone is both late and left early, the one status is Early Departure and the note says `late check-in`. Anyone with no checkout at day end gets a polite verification DM the same night.
 - Read #remote-attendance check-outs. Produce the **end-of-shift report** (last-seen, check-out times, early-departure flags) → Reporting Agent.
 
 ---

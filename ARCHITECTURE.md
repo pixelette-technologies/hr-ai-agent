@@ -192,13 +192,13 @@ The hourly inbox sweep, the CEO DM watch, and the Adnan invoice watcher stay on 
 
 The shift is 12:00–23:00 Asia/Karachi. The workday closes at 22:00. The net target is 8 hours after breaks. Watchers stay quiet outside the shift window.
 
-Two bases, in order: the channel, then Zoom. Formal reads are the stand-up window (about 12:50–13:10, with a second Friday pass after Jummah) and the end-of-shift window (about 21:50–22:15). A participant counts only from a live read that lists them. If that read cannot be done, the meeting basis is unverified, not absent. A person absent from one sampled read is "not observed". A late flag needs continuous fresh coverage of the window.
+Two bases, in order: the channel, then Zoom. Formal reads are the stand-up window (about 12:50–13:10) and the end-of-shift window (about 21:50–22:15). A participant counts only from a live read that lists them. If that read cannot be done, the meeting basis is unverified, not absent. A person absent from one sampled read is "not observed". The Zoom writer marks `Late` when check-in is after 13:05 Asia/Karachi. Friday uses that same line. There is no separate Friday return time. It marks `Early Departure` only once 22:00 has passed and checkout is before 22:00. When both late and early apply, the status is `Early Departure` and the note says `late check-in`.
 
 Before any absence flag, the session checks that person's HR email for at least the last 14 days, their recent DMs, today's exceptions, and the vault. A broken Gmail connector is not a reason to skip the inbox. "Inbox unverified" is allowed only after every path has failed.
 
 A Zoom or Slack display name is not a person. Resolve a Zoom display name to `employees.slack_user_id` with the decision 8 word match before a write. A Slack name still has to become that same Slack id before a write.
 
-Screen-sharing status (on or off) may be recorded when the role requires it. The content of a shared screen is never captured. There is no screen-sharing column. That observation stays in the session report.
+Screen-sharing status is not recorded. The content of a shared screen is never captured. There is no screen-sharing column.
 
 The leave verifier runs only when a person was on neither the meeting nor the channel. It looks for approved, sick, emergency, or other leave. A medical certificate is preferred by email, the same day. The verifier recommends. It does not set the final status. Same-day prescription and casual-conversion rules are not confirmed policy. Until they are, the session escalates.
 
