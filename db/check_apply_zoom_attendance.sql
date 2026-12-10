@@ -29,17 +29,19 @@ begin
 
   if v_status is distinct from 'Present'
      or v_source is distinct from 'ZOOM'
-     or v_check_in is distinct from (timestamp '2026-12-10 13:00:00' at time zone 'Asia/Karachi')
-     or v_check_out is not null then
-    raise exception 'Bilal 2026-12-10 row is not Present/ZOOM/13:00/null checkout';
+     or v_check_in is distinct from (timestamp '2026-12-10 13:00:00' at time zone 'Asia/Karachi') then
+    raise exception 'Bilal 2026-12-10 row is not Present/ZOOM/13:00';
   end if;
 
+  -- Checkout may fill later from a leave after the 16:30 cutoff. Test-window
+  -- events at or before 16:29 must not create breaks.
   select count(*)::integer into v_breaks
-  from attendance_breaks
-  where attendance_record_id = v_record_id;
+  from attendance_breaks b
+  where b.attendance_record_id = v_record_id
+    and b.started_at < (timestamp '2026-12-10 16:30:00' at time zone 'Asia/Karachi');
 
   if v_breaks <> 0 then
-    raise exception 'Bilal 2026-12-10 should have no breaks from test events';
+    raise exception 'Bilal 2026-12-10 must not have breaks from test events';
   end if;
 
   select count(*)::integer into v_audit_before
@@ -195,6 +197,34 @@ begin
 
   if v_action is distinct from 'skipped_correction' then
     raise exception 'fixture expected skipped_correction, got %', v_action;
+  end if;
+
+  -- Fresh Slack-owned day: conflict path must not overwrite SLACK.
+  delete from attendance_corrections where attendance_record_id = v_record_id;
+  delete from attendance_breaks where attendance_record_id = v_record_id;
+  delete from attendance_records where id = v_record_id;
+
+  insert into attendance_records (
+    employee_id, work_date, check_in, check_out, net_hours, source, note, status
+  ) values (
+    v_emp_id, v_day,
+    timestamp '2026-12-11 13:05:00' at time zone 'Asia/Karachi',
+    null, null, 'SLACK', 'session write', 'Present'
+  );
+
+  select out_action into v_action
+  from apply_zoom_attendance(v_day)
+  where out_slack_user_id = v_slack;
+
+  if v_action is distinct from 'skipped_slack' then
+    raise exception 'preexisting SLACK row expected skipped_slack, got %', v_action;
+  end if;
+
+  if exists (
+    select 1 from attendance_records
+    where employee_id = v_emp_id and work_date = v_day and source = 'ZOOM'
+  ) then
+    raise exception 'apply must not overwrite a preexisting SLACK row';
   end if;
 
   raise exception 'fixture ok — rolling back';

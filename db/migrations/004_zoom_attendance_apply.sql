@@ -280,7 +280,37 @@ begin
         note = coalesce(excluded.note, attendance_records.note),
         status = excluded.status,
         updated_at = now()
+      where attendance_records.source is distinct from 'SLACK'
+        and not exists (
+          select 1
+          from attendance_corrections c
+          where c.attendance_record_id = attendance_records.id
+        )
       returning id into v_record_id;
+
+      if v_record_id is null then
+        select ar.id, ar.source
+          into v_existing_id, v_existing_source
+        from attendance_records ar
+        where ar.employee_id = v_emp_id
+          and ar.work_date = p_work_date;
+
+        if v_existing_source = 'SLACK' then
+          out_employee_id := v_emp_id;
+          out_slack_user_id := r.slack_user_id;
+          out_action := 'skipped_slack';
+          out_attendance_record_id := v_existing_id;
+          return next;
+          continue;
+        end if;
+
+        out_employee_id := v_emp_id;
+        out_slack_user_id := r.slack_user_id;
+        out_action := 'skipped_correction';
+        out_attendance_record_id := v_existing_id;
+        return next;
+        continue;
+      end if;
     else
       v_record_id := v_existing_id;
     end if;
