@@ -1,6 +1,6 @@
 -- Rolled-back checks for apply_zoom_attendance.
--- Run against Neon hr-manager. Leaves no lasting rows from the fixture block.
--- The live 2026-12-10 Bilal row is only asserted, never rewritten here.
+-- Run against Neon hr-manager. Both blocks end with a rollback sentinel so
+-- apply side effects from the live-date call and the fixture never persist.
 
 do $check$
 declare
@@ -50,6 +50,7 @@ begin
     and entity_id = v_record_id::text
     and actor = 'zoom-attendance';
 
+  -- The function walks every participant for the date. Roll back afterward.
   select out_action into v_action
   from apply_zoom_attendance(date '2026-12-10')
   where out_slack_user_id = 'U09CK74P961';
@@ -75,6 +76,15 @@ begin
   if v_audit_after <> v_audit_before then
     raise exception 'unchanged apply must not append audit';
   end if;
+
+  raise exception 'check ok — rolling back';
+exception
+  when raise_exception then
+    if SQLERRM = 'check ok — rolling back' then
+      null;
+    else
+      raise;
+    end if;
 end;
 $check$;
 
