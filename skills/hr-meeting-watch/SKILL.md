@@ -105,6 +105,7 @@ Workday ends **22:00 PKT** (1 PM start + 8h net + breaks).
 - **~21:50 PM — evening Zoom watch:** open the standing Zoom link, muted, only when a live participant list can be read. Per-minute fresh reads 21:55–22:12 (same sampling + identity rules). Record **last-seen per person** — left before 22:00 vs 22:00–22:10 vs still in. Leave after the 22:12 read. If the live read cannot be done, last-seen stays unverified.
 - **Detect:** early departure (checkout before 22:00, assigned only once 22:00 has passed) · unexpected disconnect · record leave/sign-off time. A leave earlier in the shift is a break until 22:00. When someone is both late and left early, the one status is Early Departure and the note says `late check-in`. Anyone with no checkout at day end gets a polite verification DM the same night.
 - Read #remote-attendance check-outs. Produce the **end-of-shift report** (last-seen, check-out times, early-departure flags) → Reporting Agent.
+- **Channel checkout:** a post in `#remote-attendance` (`C046Y5H1S9Z`) from a person already in `employees` can set that person's own checkout. "Yesterday" is the previous Asia/Karachi date. A named date is that date. "Today" or no day word is the Pakistan date of the post. No clock time means reply in the thread and write nothing. The stated time replaces a Zoom checkout. Call `apply_channel_checkout` so a correction is stored first. A time before 22:00 is Early Departure. Do not update anyone else's row.
 
 ---
 
