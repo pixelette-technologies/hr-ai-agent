@@ -114,7 +114,7 @@ async function main(): Promise<void> {
   loadEnvFile();
   assertLaneFiles();
   assert(contractsNav.href === "/contracts", "contracts href");
-  assert(contractsNav.label === "Contract queue", "contracts label");
+  assert(contractsNav.label === "Contracts", "contracts label");
   assert(visibleContractError(CONTRACT_STATUS_ERROR) === CONTRACT_STATUS_ERROR, "known error");
   assert(visibleContractError("<script>") === null, "unknown error was shown");
   assert(visibleContractError(undefined) === null, "missing error");

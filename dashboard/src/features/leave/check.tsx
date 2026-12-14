@@ -223,7 +223,38 @@ async function main(): Promise<void> {
   );
   assert(managerStepHtml.includes("Send to HR"), "manager step is missing");
   assert(!managerStepHtml.includes("Approve"), "manager step can approve");
+  assert(
+    managerStepHtml.includes("A rejection needs a typed reason."),
+    "move form does not require a typed rejection reason",
+  );
   assert(!managerStepHtml.includes("mailto:"), "move form sends email");
+
+  const leavePage = readFileSync(
+    fileURLToPath(new URL("../../app/leave/page.tsx", import.meta.url)),
+    "utf8",
+  );
+  const balancesPage = readFileSync(
+    fileURLToPath(new URL("../../app/leave/balances/page.tsx", import.meta.url)),
+    "utf8",
+  );
+  const screenSource = readFileSync(
+    fileURLToPath(new URL("./requests-screen.tsx", import.meta.url)),
+    "utf8",
+  );
+  const balanceListSource = readFileSync(
+    fileURLToPath(new URL("./balance-list.tsx", import.meta.url)),
+    "utf8",
+  );
+  assert(leavePage.includes("LeaveRequestsScreen"), "leave page dropped the request screen");
+  assert(
+    balancesPage.includes('redirect("/leave#balances")'),
+    "balances route does not redirect to /leave#balances",
+  );
+  for (const piece of ["LeaveRequestList", "LeaveFileForm", "LeaveMoveForm", "LeaveBalanceList"]) {
+    assert(screenSource.includes(piece), `leave page dropped ${piece}`);
+  }
+  assert(!screenSource.includes("Approve"), "leave screen offers approval outside the move choices");
+  assert(balanceListSource.includes('id="balances"'), "balances anchor is missing");
 
   const noteHtml = renderToStaticMarkup(<LeaveBalanceNote />);
   assert(
@@ -508,6 +539,37 @@ async function main(): Promise<void> {
       assert(rejectedMove.status === "rejected", "manager reject stored another status");
       assert(rejectedMove.managerNote === "no", "reject skipped the manager note");
       assert(rejectedMove.hrNote === null, "manager reject wrote the HR note");
+
+      const reasonless = await applyFileLeave(admin, {
+        employeeId,
+        leaveType: "other",
+        startsOn: "2026-12-08",
+        endsOn: "2026-12-08",
+      });
+      await query(`update leave_requests set manager_id = null where id = $1::bigint`, [
+        reasonless.id,
+      ]);
+      let missingReason = false;
+      try {
+        await applyMoveLeave(admin, {
+          requestId: reasonless.id,
+          move: "reject",
+          note: "  ",
+        });
+      } catch (error) {
+        missingReason =
+          error instanceof LeaveRequestInputError &&
+          error.message === "A rejection needs a typed reason.";
+      }
+      assert(missingReason, "a rejection without a typed reason was stored");
+      const reasonlessRow = await query<{ status: string }>(
+        `select status from leave_requests where id = $1::bigint`,
+        [reasonless.id],
+      );
+      assert(
+        reasonlessRow.rows[0]?.status === "pending_manager",
+        "a rejection without a reason moved the request",
+      );
 
       const cancelledRequest = await applyFileLeave(officerWithoutBalanceFlag, {
         employeeId,

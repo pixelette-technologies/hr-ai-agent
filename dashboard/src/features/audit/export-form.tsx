@@ -45,7 +45,7 @@ export function ExportForm() {
         End date
         <input name="end" required type="date" />
       </label>
-      <button disabled={pending} type="submit">
+      <button className="btn-primary" disabled={pending} type="submit">
         {pending ? "Exporting" : "Export"}
       </button>
     </form>

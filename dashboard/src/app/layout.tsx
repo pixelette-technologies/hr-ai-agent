@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { signOutAction } from "./actions";
 import { auth } from "@/auth";
 import { actorFromSession, MissingSessionError } from "@/shell/actor";
+import { Shell } from "@/shell/chrome";
+import { newsreader, outfit } from "@/shell/fonts";
+import { SignedOut } from "@/shell/signed-out";
+import { ThemeBoot } from "@/shell/theme-boot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,23 +24,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   }
 
   return (
-    <html lang="en">
-      <body>
-        <div className="wrap">
-          <header className="top">
-            <h1>HR</h1>
-            {email ? (
-              <form action={signOutAction}>
-                <button className="secondary" type="submit">
-                  Sign out
-                </button>
-              </form>
-            ) : (
-              <a href="/sign-in">Sign in</a>
-            )}
-          </header>
-          {children}
-        </div>
+    <html
+      lang="en"
+      className={`${newsreader.variable} ${outfit.variable}`}
+      data-theme="light"
+      suppressHydrationWarning
+    >
+      <body className={outfit.className}>
+        <ThemeBoot />
+        {email ? <Shell email={email}>{children}</Shell> : <SignedOut>{children}</SignedOut>}
       </body>
     </html>
   );

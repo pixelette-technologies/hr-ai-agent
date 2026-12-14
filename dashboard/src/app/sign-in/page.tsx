@@ -21,7 +21,7 @@ export default async function SignInPage({
   const params = await searchParams;
 
   return (
-    <main>
+    <main className="signin">
       <section className="card">
         <h2>Sign in</h2>
         {params.error ? (

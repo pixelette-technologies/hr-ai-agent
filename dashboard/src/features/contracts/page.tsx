@@ -7,7 +7,7 @@ import { visibleContractError } from "./status";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Contract queue",
+  title: "Contracts",
 };
 
 export default async function ContractsPage({
@@ -22,7 +22,7 @@ export default async function ContractsPage({
       return (
         <main>
           <section className="card">
-            <h2>Contract queue</h2>
+            <h2>Contracts</h2>
             <p>Sign in to read contract requests.</p>
             <p>
               <a href="/sign-in">Sign in</a>

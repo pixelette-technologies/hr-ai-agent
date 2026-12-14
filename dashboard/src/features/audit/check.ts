@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { endPool, query, withTransaction } from "@/shell/db";
 import { ExportError, exportAttendanceRegister } from "./export";
@@ -40,9 +40,35 @@ function scanSources(): void {
     assert(!/\bdelete\s+from\b/i.test(source), `${name} deletes rows`);
     assert(!/\bupdate\s+attendance_/i.test(source), `${name} updates attendance`);
     assert(!/\binsert\s+into\s+attendance_/i.test(source), `${name} writes attendance`);
+    assert(!source.includes("shell/nav"), `${name} reads nav.ts`);
   }
-  const navSource = readFileSync(new URL("../../shell/nav.ts", import.meta.url), "utf8");
-  assert(navSource.includes("attendanceExportNav"), "nav.ts omits the attendance export link");
+
+  const listRoute = fileURLToPath(new URL("../../app/audit/page.tsx", import.meta.url));
+  assert(existsSync(listRoute), "the audit list page is missing");
+  const listRouteSource = readFileSync(listRoute, "utf8");
+  assert(listRouteSource.includes("@/features/audit/page"), "the audit list route does not render the list");
+  const list = readFileSync(new URL("page.tsx", import.meta.url), "utf8");
+  assert(list.includes("<h2>Audit</h2>"), "the audit screen title is not an h2");
+  assert(!/<h1[\s>]/.test(list), "the audit list renders a second header");
+  assert(!/<header[\s>]/.test(list), "the audit list renders a second header");
+  for (const label of ["Actor", "Action", "Entity", "Detail", "Time"]) {
+    assert(list.includes(`>${label}<`), `the audit list omits ${label}`);
+  }
+
+  const exportRoute = fileURLToPath(new URL("../../app/audit/export/page.tsx", import.meta.url));
+  assert(existsSync(exportRoute), "the export page is missing");
+  const exportRouteSource = readFileSync(exportRoute, "utf8");
+  assert(
+    exportRouteSource.includes("@/features/audit/export-page"),
+    "the export page does not render the ranged export",
+  );
+  const exportPage = readFileSync(new URL("export-page.tsx", import.meta.url), "utf8");
+  assert(exportPage.includes("<h2>Attendance export</h2>"), "the export screen title is not an h2");
+  assert(exportPage.includes("<ExportForm"), "the export page does not render the ranged export");
+  assert(!/<h1[\s>]/.test(exportPage), "the export page renders a second header");
+  assert(!/<header[\s>]/.test(exportPage), "the export page renders a second header");
+  const form = readFileSync(new URL("export-form.tsx", import.meta.url), "utf8");
+  assert(form.includes('name="start"') && form.includes('name="end"'), "the ranged export fields changed");
 }
 
 type Totals = {

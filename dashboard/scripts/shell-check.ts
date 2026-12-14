@@ -125,15 +125,12 @@ async function main(): Promise<void> {
   assert(!outsider, "an unknown email became an actor");
 
   const mounted = [
-    ["/directory", "Directory"],
+    ["/", "Today"],
     ["/attendance", "Attendance"],
-    ["/leave", "Leave requests"],
-    ["/leave#file-leave", "File leave"],
-    ["/leave#leave-moves", "Leave moves"],
-    ["/leave/balances", "Leave balances"],
-    ["/contracts", "Contract queue"],
-    ["/audit", "Audit log"],
-    ["/audit/export", "Attendance export"],
+    ["/directory", "People"],
+    ["/leave", "Leave"],
+    ["/contracts", "Contracts"],
+    ["/audit", "Audit"],
   ] as const;
   assert(nav.length === mounted.length, "nav is missing a Phase 1 link");
   for (const [href, label] of mounted) {

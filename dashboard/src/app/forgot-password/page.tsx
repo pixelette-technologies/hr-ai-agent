@@ -15,7 +15,7 @@ export default async function ForgotPasswordPage({
   const message = params.error ? ERRORS[params.error] : null;
 
   return (
-    <main>
+    <main className="signin">
       <section className="card">
         <h2>Forgot password</h2>
         <p className="muted">

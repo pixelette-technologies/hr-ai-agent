@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   const signedIn = await (
     await fetch(`${origin}/contracts`, { headers: { cookie } })
   ).text();
-  assert(signedIn.includes("Contract queue"), "signed-in title");
+  assert(signedIn.includes(">Contracts<"), "signed-in title");
   assert(signedIn.includes("open-contracts"), "open section");
   assert(signedIn.includes(">Open<"), "open heading");
   assert(signedIn.includes("other-contracts"), "other section");

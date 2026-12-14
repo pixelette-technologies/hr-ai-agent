@@ -1,10 +1,20 @@
+import { ExportForm } from "@/features/audit/export-form";
 import { canCorrectAttendance, MissingSessionError, requireActor } from "@/shell/actor";
-import { addBreakAction, correctAttendanceAction } from "./actions";
+import { addBreakAction } from "./actions";
 import { readAttendanceRegister, type AttendanceRegister } from "./query";
 import { AttendanceError, todayInKarachi } from "./rules";
 import { AttendanceRegisterView } from "./view";
 
 export const dynamic = "force-dynamic";
+
+function ExportPanel() {
+  return (
+    <section className="card" id="attendance-export">
+      <p className="muted">CSV from a start date through an end date.</p>
+      <ExportForm />
+    </section>
+  );
+}
 
 function noticeText(notice: string | undefined): string | null {
   if (notice === "saved") {
@@ -71,6 +81,7 @@ export async function AttendanceScreen({
             <button type="submit">Show day</button>
           </form>
         </section>
+        <ExportPanel />
       </main>
     );
   }
@@ -79,8 +90,8 @@ export async function AttendanceScreen({
     <AttendanceRegisterView
       breakAction={addBreakAction}
       canCorrect={actor.role !== "EMPLOYEE" && canCorrectAttendance(actor)}
-      correctAction={correctAttendanceAction}
       error={params.error}
+      exportForm={<ExportPanel />}
       notice={noticeText(params.notice)}
       register={register}
     />

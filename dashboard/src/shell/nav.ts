@@ -1,8 +1,8 @@
 import { attendanceNav } from "@/features/attendance";
-import { attendanceExportNav, auditNav } from "@/features/audit";
+import { auditNav } from "@/features/audit";
 import { contractsNav } from "@/features/contracts";
 import { directoryNav } from "@/features/directory";
-import { leaveBalancesNav, leaveFileNav, leaveMoveNav, leaveRequestsNav } from "@/features/leave";
+import { leaveRequestsNav } from "@/features/leave";
 
 export type NavItem = {
   href: string;
@@ -10,13 +10,10 @@ export type NavItem = {
 };
 
 export const nav: NavItem[] = [
-  directoryNav,
+  { href: "/", label: "Today" },
   attendanceNav,
-  leaveRequestsNav,
-  leaveFileNav,
-  leaveMoveNav,
-  leaveBalancesNav,
+  directoryNav,
+  { href: leaveRequestsNav.href, label: "Leave" },
   contractsNav,
-  auditNav,
-  attendanceExportNav,
+  { href: auditNav.href, label: "Audit" },
 ];

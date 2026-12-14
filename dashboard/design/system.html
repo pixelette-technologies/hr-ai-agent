@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en" data-variant="brief" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HR dashboard design system</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    try {
+      var storedTheme = localStorage.getItem("hr-ds-theme");
+      var storedVariant = localStorage.getItem("hr-ds-variant");
+      if (storedTheme === "light" || storedTheme === "dark") document.documentElement.dataset.theme = storedTheme;
+      else if (window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+      if (storedVariant === "brief" || storedVariant === "register" || storedVariant === "split" || storedVariant === "record") {
+        document.documentElement.dataset.variant = storedVariant;
+      }
+    } catch (error) {}
+  </script>
+  <style>
+    @font-face {
+      font-family: "Newsreader Fallback";
+      src: local("Palatino Linotype"), local("Palatino"), local("Georgia");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Outfit Fallback";
+      src: local("Segoe UI"), local("Arial");
+      font-display: swap;
+    }
+
+    html[data-theme="light"] {
+      --present-bg: #e3f2e9; --present-fg: #145c3a;
+      --late-bg: #f8ecd3; --late-fg: #8a4b08;
+      --early-bg: #f8e3d4; --early-fg: #8c3418;
+      --review-bg: #f6e3ea; --review-fg: #7a2344;
+      --leave-bg: #e3eaf8; --leave-fg: #1e3a6e;
+      --sick-bg: #f6ead4; --sick-fg: #6b4510;
+      --danger: #9f1239;
+    }
+    html[data-theme="dark"] {
+      --present-bg: #173328; --present-fg: #b7e0c8;
+      --late-bg: #3a2c12; --late-fg: #f0d39a;
+      --early-bg: #3a2418; --early-fg: #f3c2a4;
+      --review-bg: #3a2030; --review-fg: #f3c4d6;
+      --leave-bg: #1a2740; --leave-fg: #c5d4f5;
+      --sick-bg: #332818; --sick-fg: #ecd3a4;
+      --danger: #ffc1d0;
+    }
+
+    html[data-variant="brief"][data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3efe6; --side: #ebe6dc; --surface: #faf7f1; --surface-2: #f3f6f4;
+      --ink: #1c1915; --muted: #5e584f; --line: #ddd4c6;
+      --accent: #1e4a38; --accent-ink: #f6f3ec; --radius: 10px;
+    }
+    html[data-variant="brief"][data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #141210; --side: #1c1916; --surface: #221f1b; --surface-2: #1a2420;
+      --ink: #f4efe6; --muted: #c4baad; --line: #3d362e;
+      --accent: #d6b483; --accent-ink: #1c140c; --radius: 10px;
+    }
+    html[data-variant="register"][data-theme="light"] {
+      color-scheme: light;
+      --bg: #e8edf1; --side: #dfe6ec; --surface: #f7f9fa; --surface-2: #f7f9fa;
+      --ink: #101418; --muted: #52606a; --line: #d0d7de;
+      --accent: #0e3a5d; --accent-ink: #f4f8fb; --radius: 8px;
+    }
+    html[data-variant="register"][data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0c1014; --side: #12181e; --surface: #171e25; --surface-2: #171e25;
+      --ink: #e8eef3; --muted: #a8b6c2; --line: #2c3842;
+      --accent: #9fd0ea; --accent-ink: #0c1014; --radius: 8px;
+    }
+    html[data-variant="split"][data-theme="light"] {
+      color-scheme: light;
+      --bg: #e7e2da; --side: #ddd6cc; --surface: #fffdf9; --surface-2: #f3f6f4;
+      --ink: #1a1714; --muted: #5c564e; --line: #d9d1c6;
+      --accent: #8c3418; --accent-ink: #fff8f4; --radius: 12px;
+    }
+    html[data-variant="split"][data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #12110f; --side: #1b1916; --surface: #261c17; --surface-2: #17211c;
+      --ink: #f3ece4; --muted: #cbbfb2; --line: #3e342c;
+      --accent: #f0b59a; --accent-ink: #1c140c; --radius: 12px;
+    }
+    html[data-variant="record"][data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f3ee; --side: #efeae3; --surface: #fffcf8; --surface-2: #fffcf8;
+      --ink: #1b1916; --muted: #5f5952; --line: #e0d8ce;
+      --accent: #2c2824; --accent-ink: #f6f3ee; --radius: 8px;
+    }
+    html[data-variant="record"][data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #100f0d; --side: #181714; --surface: #1c1b18; --surface-2: #1c1b18;
+      --ink: #f7f2ea; --muted: #c9c0b4; --line: #332e28;
+      --accent: #f0e6d6; --accent-ink: #1a1612; --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Outfit", "Outfit Fallback";
+      font-size: 15px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+    h1, h2, .brand, .stat b, .person-name {
+      font-family: "Newsreader", "Newsreader Fallback";
+      font-weight: 500;
+      font-optical-sizing: auto;
+      letter-spacing: -0.02em;
+    }
+    button, input, select { font-family: "Outfit", "Outfit Fallback"; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .studio {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 10px 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+    .studio p { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+    .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .switch button {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      border-right: 1px solid var(--line);
+      padding: 6px 10px;
+      font-size: 0.8125rem;
+    }
+    .switch button:last-child { border-right: 0; }
+    .switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+    .shell { flex: 1; display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 0; }
+    .sidebar {
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      padding: 20px 14px;
+    }
+    .brand { margin: 0 8px 22px; font-size: 1.7rem; }
+    .nav { display: grid; gap: 4px; }
+    .nav button {
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 0.9375rem;
+    }
+    .nav button[aria-current="page"] {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .workspace { display: flex; flex-direction: column; min-width: 0; }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+      padding: 12px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar h1 { margin: 0; font-size: 1.7rem; line-height: 1; }
+    .bar .sub, .user { margin: 4px 0 0; color: var(--muted); font-size: 0.8125rem; }
+    .user { margin: 0; }
+    .content { display: none; padding: 24px 28px 48px; }
+    html[data-variant="brief"] .content[data-v="brief"],
+    html[data-variant="register"] .content[data-v="register"],
+    html[data-variant="split"] .content[data-v="split"],
+    html[data-variant="record"] .content[data-v="record"] { display: block; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat span { color: var(--muted); font-size: 0.8125rem; }
+    .stat b { display: block; margin-top: 4px; font-size: 2rem; line-height: 1; }
+    .stat.alert b { color: var(--review-fg); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 6px 16px 8px;
+    }
+    .panel.alt { background: var(--surface-2); }
+    h2 { margin: 0 0 12px; font-size: 1.45rem; }
+    .panel h2 { margin: 12px 0 4px; }
+    .section-row h2 { margin: 0; }
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .person:last-child { border-bottom: 0; }
+    .person .name { font-weight: 500; }
+    .person .grow { flex: 1; min-width: 0; }
+    .muted { color: var(--muted); font-size: 0.8125rem; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn, .btn-primary, .btn-danger {
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8125rem;
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-danger { color: var(--danger); border-color: var(--danger); }
+    .reason { width: 140px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .chip.present { background: var(--present-bg); color: var(--present-fg); }
+    .chip.late { background: var(--late-bg); color: var(--late-fg); }
+    .chip.early { background: var(--early-bg); color: var(--early-fg); }
+    .chip.review { background: var(--review-bg); color: var(--review-fg); }
+    .chip.leave { background: var(--leave-bg); color: var(--leave-fg); }
+    .chip.sick { background: var(--sick-bg); color: var(--sick-fg); }
+
+    .section-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+    th, td { padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover, tr.is-selected { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+    .split { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr); gap: 16px; }
+    .record-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    .person-name { margin: 0 0 4px; font-size: 2.4rem; line-height: 1; }
+    form.correct { display: grid; gap: 10px; margin-top: 16px; }
+    label { display: grid; gap: 4px; color: var(--muted); font-size: 0.8125rem; }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.875rem;
+    }
+    .hint { margin: 8px 0 0; color: var(--danger); font-size: 0.8125rem; }
+
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; }
+      .brand { margin: 0 8px 8px; font-size: 1.4rem; }
+      .nav { display: flex; gap: 4px; overflow-x: auto; }
+      .nav button { white-space: nowrap; }
+      .stats, .split, .record-grid { grid-template-columns: 1fr; }
+      .content, .bar { padding-left: 16px; padding-right: 16px; }
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .person { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <p>Sample day, 11 December 2026. Not live data.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="switch" role="group" aria-label="Layout">
+        <button type="button" data-set-variant="brief">Brief</button>
+        <button type="button" data-set-variant="register">Register</button>
+        <button type="button" data-set-variant="split">Split</button>
+        <button type="button" data-set-variant="record">Record</button>
+      </div>
+      <div class="switch" role="group" aria-label="Theme">
+        <button type="button" data-set-theme="light">Light</button>
+        <button type="button" data-set-theme="dark">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <p class="brand">HR</p>
+      <nav class="nav" aria-label="Dashboard">
+        <button type="button" data-set-variant="brief">Today</button>
+        <button type="button" data-set-variant="register">Attendance</button>
+        <button type="button" data-set-variant="record">People</button>
+        <button type="button" data-set-variant="split">Leave</button>
+      </nav>
+    </aside>
+
+    <div class="workspace">
+      <header class="bar">
+        <div>
+          <h1>11 December</h1>
+          <p class="sub">Friday · Asia/Karachi</p>
+        </div>
+        <p class="user">hr@pixelette.tech</p>
+      </header>
+
+      <section class="content" data-v="brief">
+        <div class="stats">
+          <div class="stat alert"><span>Needs you</span><b>3</b></div>
+          <div class="stat"><span>Present</span><b>11</b></div>
+          <div class="stat"><span>Late</span><b>2</b></div>
+          <div class="stat"><span>On leave</span><b>1</b></div>
+        </div>
+        <h2>Needs you</h2>
+        <div class="panel" id="brief-list"></div>
+      </section>
+
+      <section class="content" data-v="register">
+        <div class="section-row">
+          <h2>Attendance</h2>
+          <button type="button" class="btn">Export CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Person</th>
+                <th scope="col">In</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="roster"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="content" data-v="split">
+        <div class="split">
+          <div class="panel">
+            <h2>Needs you</h2>
+            <div id="split-list"></div>
+          </div>
+          <div class="panel alt">
+            <h2>Settled</h2>
+            <div id="settled"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content" data-v="record">
+        <div class="record-grid">
+          <div class="panel" style="padding: 18px 18px 20px;">
+            <p class="muted">Employee</p>
+            <h2 class="person-name" id="rec-name">Ammar Hanif</h2>
+            <p class="muted" id="rec-line"></p>
+            <div class="table-scroll" style="margin-top: 16px; border-radius: 8px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">In</th>
+                    <th scope="col">Out</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="history"></tbody>
+              </table>
+            </div>
+            <p class="muted" id="rec-note"></p>
+          </div>
+          <form class="panel correct" id="correct" style="padding: 16px;">
+            <h2>Correction</h2>
+            <label>Check-in <input id="rec-in" type="datetime-local" /></label>
+            <label>Check-out <input id="rec-out" type="datetime-local" /></label>
+            <label>Status <select id="rec-status"></select></label>
+            <label>Note <input id="rec-note-input" type="text" maxlength="160" /></label>
+            <button type="submit" class="btn-primary">Save correction</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STATUSES = ["Present", "Late", "Early Departure", "Approved Leave", "Sick Leave (Verified)", "Sick Leave (Pending Medical Certificate)", "Casual Leave", "Absent / LWOP", "Unauthorized Absence", "Pending HR Review"];
+    const people = [
+      { id: "ammar", name: "Ammar Hanif", inn: "13:22", out: "—", label: "Pending review", chip: "review", needs: true, status: "Pending HR Review", inValue: "2026-12-11T13:22", line: "Zoom check-in 13:22", note: "8 Dec checkout came from the channel and replaced Zoom." },
+      { id: "omar", name: "Omar Farooq", inn: "—", out: "—", label: "Certificate pending", chip: "sick", needs: true, status: "Sick Leave (Pending Medical Certificate)", inValue: "", line: "No times stored", note: "" },
+      { id: "ayesha", name: "Ayesha Khan", inn: "13:11", out: "—", label: "Late", chip: "late", needs: false, status: "Late", inValue: "2026-12-11T13:11", line: "Zoom 13:11", note: "" },
+      { id: "usman", name: "Usman Ali", inn: "13:09", out: "—", label: "Late", chip: "late", needs: false, status: "Late", inValue: "2026-12-11T13:09", line: "Zoom 13:09", note: "" },
+      { id: "hassan", name: "Hassan Raza", inn: "12:44", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:44", line: "Break 75 min", note: "Slack already sent the long-break message." },
+      { id: "bilal", name: "Syed Bilal Rashid", inn: "12:51", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:51", line: "Break 26 min", note: "" },
+      { id: "sana", name: "Sana Malik", inn: "12:48", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:48", line: "Present today", note: "Casual leave 15–16 Dec is waiting on HR." },
+      { id: "maryam", name: "Maryam Siddiqui", inn: "12:57", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:57", line: "Break 22 min", note: "" },
+      { id: "fatima", name: "Fatima Noor", inn: "12:40", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:40", line: "Zoom 12:40", note: "" },
+      { id: "rabia", name: "Rabia Shah", inn: "12:55", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:55", line: "Zoom 12:55", note: "" },
+      { id: "nadia", name: "Nadia Hussain", inn: "12:46", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:46", line: "Zoom 12:46", note: "" },
+      { id: "kamran", name: "Kamran Iqbal", inn: "12:52", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:52", line: "Zoom 12:52", note: "" },
+      { id: "sara", name: "Sara Javed", inn: "13:01", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T13:01", line: "Zoom 13:01", note: "" },
+      { id: "danish", name: "Danish Mehmood", inn: "12:43", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:43", line: "Zoom 12:43", note: "" },
+      { id: "hira", name: "Hira Abbas", inn: "12:50", out: "—", label: "Present", chip: "present", needs: false, status: "Present", inValue: "2026-12-11T12:50", line: "Zoom 12:50", note: "" },
+      { id: "hina", name: "Hina Qureshi", inn: "—", out: "—", label: "On leave", chip: "leave", needs: false, status: "Approved Leave", inValue: "", line: "Casual leave today", note: "" },
+      { id: "zain", name: "Zain Ahmed", inn: "—", out: "—", label: "No row", chip: "", needs: false, status: "Present", inValue: "", line: "No row yet", note: "" },
+      { id: "imran", name: "Imran Qureshi", inn: "—", out: "—", label: "No row", chip: "", needs: false, status: "Present", inValue: "", line: "No row yet", note: "" }
+    ];
+    const byId = Object.fromEntries(people.map((person) => [person.id, person]));
+    const history = {
+      ammar: [["11 Dec", "13:22", "—", "Pending review"], ["10 Dec", "12:49", "22:06", "Present"], ["9 Dec", "13:18", "22:04", "Late"], ["8 Dec", "13:16", "21:10", "Early departure"]],
+      bilal: [["11 Dec", "12:51", "—", "Present"], ["10 Dec", "12:47", "22:12", "Present"], ["9 Dec", "13:02", "22:01", "Present"], ["8 Dec", "12:55", "21:40", "Early departure"]]
+    };
+    let selectedId = "ammar";
+
+    function chip(person) {
+      if (!person.chip) {
+        const span = document.createElement("span");
+        span.className = "muted";
+        span.textContent = person.label;
+        return span;
+      }
+      const span = document.createElement("span");
+      span.className = "chip " + person.chip;
+      span.textContent = person.label;
+      return span;
+    }
+
+    function actionRow(person, mode) {
+      const row = document.createElement("div");
+      row.className = "person";
+      const name = document.createElement("span");
+      name.className = "name grow";
+      name.textContent = person.id === "sana" ? "Sana Malik · 15–16 Dec" : person.name;
+      const status = person.id === "sana" && mode === "brief" ? (() => {
+        const span = document.createElement("span");
+        span.className = "chip leave";
+        span.textContent = "Leave waiting";
+        return span;
+      })() : chip(person);
+      row.append(name, status);
+      if (mode === "leave" && person.id === "sana") {
+        const reason = document.createElement("input");
+        reason.className = "reason";
+        reason.type = "text";
+        reason.placeholder = "Reason";
+        reason.setAttribute("aria-label", "Reason");
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.className = "btn-primary";
+        approve.textContent = "Approve";
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "btn-danger";
+        reject.textContent = "Reject";
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        actions.append(reason, approve, reject);
+        row.append(actions);
+      } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.dataset.open = person.id === "sana" ? "split" : "record";
+        button.dataset.person = person.id;
+        button.textContent = "Open";
+        row.append(button);
+      }
+      return row;
+    }
+
+    function fillLists() {
+      const needs = [byId.ammar, byId.omar, byId.sana];
+      document.getElementById("brief-list").replaceChildren(...needs.map((person) => actionRow(person, "brief")));
+      document.getElementById("split-list").replaceChildren(...needs.map((person) => actionRow(person, "leave")));
+      document.getElementById("settled").replaceChildren(...people.filter((person) => !person.needs).map((person) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "person";
+        row.dataset.open = "record";
+        row.dataset.person = person.id;
+        row.style.width = "100%";
+        row.style.background = "transparent";
+        row.style.border = "0";
+        row.style.borderBottom = "1px solid var(--line)";
+        row.style.borderRadius = "0";
+        const name = document.createElement("span");
+        name.className = "name grow";
+        name.style.textAlign = "left";
+        name.textContent = person.name;
+        row.append(name, chip(person));
+        return row;
+      }));
+    }
+
+    function fillRoster() {
+      const body = document.getElementById("roster");
+      body.replaceChildren();
+      for (const person of people) {
+        const tr = document.createElement("tr");
+        tr.dataset.open = "record";
+        tr.dataset.person = person.id;
+        tr.tabIndex = 0;
+        if (person.id === selectedId) tr.classList.add("is-selected");
+        for (const value of [person.name, person.inn]) {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.append(td);
+        }
+        const status = document.createElement("td");
+        status.append(chip(person));
+        tr.append(status);
+        body.append(tr);
+      }
+    }
+
+    function fillRecord() {
+      const person = byId[selectedId];
+      document.getElementById("rec-name").textContent = person.name;
+      document.getElementById("rec-line").textContent = person.line;
+      document.getElementById("rec-note").textContent = person.note;
+      document.getElementById("rec-in").value = person.inValue;
+      document.getElementById("rec-out").value = "";
+      const select = document.getElementById("rec-status");
+      if (!select.options.length) {
+        for (const status of STATUSES) {
+          const option = document.createElement("option");
+          option.value = status;
+          option.textContent = status;
+          select.append(option);
+        }
+      }
+      select.value = STATUSES.includes(person.status) ? person.status : "Present";
+      const rows = history[person.id] || [["11 Dec", person.inn, person.out, person.label]];
+      const tbody = document.getElementById("history");
+      tbody.replaceChildren();
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const cell of row) {
+          const td = document.createElement("td");
+          td.textContent = cell;
+          tr.append(td);
+        }
+        tbody.append(tr);
+      }
+      document.querySelectorAll("#roster tr").forEach((row) => {
+        row.classList.toggle("is-selected", row.dataset.person === selectedId);
+      });
+    }
+
+    function syncChrome() {
+      const variant = document.documentElement.dataset.variant || "brief";
+      const theme = document.documentElement.dataset.theme || "light";
+      document.querySelectorAll(".switch [data-set-variant]").forEach((button) => {
+        button.setAttribute("aria-pressed", button.dataset.setVariant === variant ? "true" : "false");
+      });
+      document.querySelectorAll("[data-set-theme]").forEach((button) => {
+        button.setAttribute("aria-pressed", button.dataset.setTheme === theme ? "true" : "false");
+      });
+      document.querySelectorAll(".nav button").forEach((button) => {
+        if (button.dataset.setVariant === variant) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      try {
+        localStorage.setItem("hr-ds-variant", variant);
+        localStorage.setItem("hr-ds-theme", theme);
+      } catch (error) {}
+    }
+
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("input, select, textarea")) return;
+      const variantButton = event.target.closest("[data-set-variant]");
+      const themeButton = event.target.closest("[data-set-theme]");
+      const opener = event.target.closest("[data-open]");
+      if (themeButton) document.documentElement.dataset.theme = themeButton.dataset.setTheme;
+      if (opener && opener.dataset.person && byId[opener.dataset.person]) {
+        selectedId = opener.dataset.person;
+        document.documentElement.dataset.variant = opener.dataset.open || "record";
+        fillRecord();
+      } else if (variantButton) {
+        document.documentElement.dataset.variant = variantButton.dataset.setVariant;
+      }
+      syncChrome();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      const row = event.target.closest("tr[data-person]");
+      if (!row) return;
+      selectedId = row.dataset.person;
+      document.documentElement.dataset.variant = "record";
+      fillRecord();
+      syncChrome();
+    });
+
+    document.getElementById("correct").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const person = byId[selectedId];
+      person.status = document.getElementById("rec-status").value;
+      person.line = "Correction saved";
+      const note = document.getElementById("rec-note-input").value.trim();
+      if (note) person.note = note;
+      fillRecord();
+    });
+
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const row = button.closest(".person");
+      if (!row) return;
+      if (button.textContent === "Reject") {
+        const input = row.querySelector("input");
+        const text = input ? input.value.trim() : "";
+        let hint = row.querySelector(".hint");
+        if (!text) {
+          if (!hint) {
+            hint = document.createElement("p");
+            hint.className = "hint";
+            hint.textContent = "Add a reason.";
+            row.append(hint);
+          }
+          return;
+        }
+        if (hint) hint.remove();
+        byId.sana.note = "Rejected. " + text;
+      }
+      if (button.textContent === "Approve") byId.sana.note = "Leave for 15–16 Dec approved.";
+    });
+
+    const status = document.getElementById("rec-status");
+    for (const value of STATUSES) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      status.append(option);
+    }
+    fillLists();
+    fillRoster();
+    fillRecord();
+    syncChrome();
+  </script>
+</body>
+</html>

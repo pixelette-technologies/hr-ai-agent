@@ -32,13 +32,14 @@ function ContractCard({ row }: { row: ContractRequest }) {
   const href = row.driveLink ? driveHref(row.driveLink) : null;
   const statusId = `contract-status-${row.id}`;
   return (
-    <article
-      className="card"
-      id={`contract-${row.id}`}
-      style={row.status === "open" ? { boxShadow: "inset 4px 0 0 var(--accent)" } : undefined}
-    >
-      {row.status === "open" ? <p className="muted">Open</p> : null}
-      <h4>{row.subject}</h4>
+    <article className="contract-row" id={`contract-${row.id}`}>
+      <div className="contract-line">
+        <div className="grow">
+          <h4>{row.subject}</h4>
+          {row.status === "open" ? <p className="muted">Open</p> : null}
+        </div>
+        <span className="chip">{row.status}</span>
+      </div>
       <dl className="contract-fields">
         <dt className="muted">Employee</dt>
         <dd>
@@ -104,7 +105,7 @@ function ContractGroup({
       {rows.length === 0 ? (
         <p className="muted">{empty}</p>
       ) : (
-        <div className="stack">
+        <div className="contract-panel">
           {rows.map((row) => (
             <ContractCard key={row.id} row={row} />
           ))}
@@ -126,21 +127,44 @@ export function ContractQueue({
   return (
     <div className="contract-queue">
       <style>{`
-        .contract-queue > h2 { margin: 0 0 1rem; font-weight: 600; letter-spacing: -0.02em; }
-        .contract-queue h3 { margin: 1.25rem 0 0.75rem; font-size: 1.15rem; }
-        .contract-queue h4 { margin: 0; font-size: 1.05rem; font-weight: 600; }
-        .contract-queue article > .muted { margin: 0 0 0.25rem; }
-        .contract-fields { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.35rem 0.75rem; margin: 0.75rem 0 0; }
+        .contract-queue h3 { margin: 1.25rem 0 0.75rem; font-size: 1.05rem; font-weight: 600; }
+        .contract-queue .alert { margin: 0 0 12px; }
+        .contract-panel {
+          background: var(--surface);
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          padding: 4px 16px 8px;
+        }
+        .contract-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .contract-row:last-child { border-bottom: 0; }
+        .contract-line { display: flex; align-items: flex-start; gap: 12px; }
+        .contract-line .grow { flex: 1; min-width: 0; }
+        .contract-line h4 { margin: 0; font-size: 1rem; font-weight: 500; }
+        .contract-line .muted { margin: 2px 0 0; font-size: 0.8125rem; }
+        .contract-queue .chip {
+          display: inline-flex;
+          align-items: center;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: var(--fill);
+          color: var(--fill-ink);
+          font-size: 0.75rem;
+          font-weight: 500;
+          white-space: nowrap;
+        }
+        .contract-fields { display: grid; grid-template-columns: 7.5rem 1fr; gap: 6px 12px; margin: 8px 0 0; }
+        .contract-fields dt { color: var(--muted); font-size: 0.8125rem; }
         .contract-fields dd { margin: 0; overflow-wrap: anywhere; }
-        .contract-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin-top: 1rem; }
-        .contract-form label { margin: 0; }
-        .contract-form select { font: inherit; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); }
-        .contract-form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        @media (max-width: 32rem) {
+        .contract-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
+        .contract-form label { margin: 0; width: 9rem; max-width: 100%; }
+        .contract-form select { width: 100%; }
+        @media (max-width: 40rem) {
+          .contract-line { flex-wrap: wrap; }
           .contract-fields { grid-template-columns: 1fr; }
+          .contract-form label { width: 100%; }
         }
       `}</style>
-      <h2>Contract queue</h2>
+      <h2>Contracts</h2>
       {error ? (
         <p className="alert" role="alert">
           {error}

@@ -86,6 +86,37 @@ Show `audit_log` as a read-only list. Export the attendance register and insert 
 
 The attendance watch still runs in a session. Phase 1 does not replace it and does not arm a schedule.
 
+## Dashboard presentation
+
+Phase 1 already stores the records and the actions. This pass changes how that app looks and how the existing screens sit in one shell. It does not add tables, and it does not change the jobs. The reference is `dashboard/design/dashboard.html`. The sample roster in that file is not seeded.
+
+The shell is the Record layout: sidebar, header, content. Brand is `#661a8f`. Secondary, darker, is `#4c1469`. Tertiary, lighter, is `#f3eaf8`. Light and dark are themes of those three. Status is the word. A chip uses a brand fill only so the row can be scanned. Titles use Newsreader, then Newsreader Fallback. Body, tables, and controls use Outfit, then Outfit Fallback. Load both with `next/font`.
+
+Sidebar: Today, Attendance, People, Leave, Contracts, Audit. Header: the Pakistan date, the signed-in email, light/dark, and sign out. Sign-in stays Auth.js for `hr@pixelette.tech` and `admin@pixelette.tech`. Today is `/`. People is `/directory`. Leave is one page at `/leave` with the request list, file form, moves, and balances. `/leave/balances` redirects there. Attendance keeps its date control. Export stays a start date through an end date, calls `readAttendanceRegister` once per day, and writes one `export` audit row. The form sits on Attendance. `/audit/export` still works.
+
+Today is the Asia/Karachi date. Four counts, then the rows that need a person.
+
+- Needs you is derived. It is an attendance row whose status is `Pending HR Review` or `Sick Leave (Pending Medical Certificate)`, a leave request in `pending_hr`, or a leave request in `pending_manager` whose `manager_id` is null. After 22:00 Pakistan, a stored row with a check-in and no check-out is listed as no checkout. That line does not write a status.
+- Present, Late, and On leave come from `attendance_day_summary` when that row exists, otherwise zero. On leave is the sum of `Approved Leave`, `Casual Leave`, `Sick Leave (Verified)`, and `Sick Leave (Pending Medical Certificate)`.
+- Under the counts: recorded rows and active headcount, both already returned by the register query.
+- Late, Early Departure, `Absent / LWOP`, and `Unauthorized Absence` are not tasks. They stay on Attendance.
+- A person can be Present on the register and still sit in Needs you because a leave request is open.
+- The register lists stored attendance rows only. A person with no row is not invented and is not marked absent. The headcount line is where that gap shows.
+
+Attendance shows the same register: check-in, check-out, net hours, source, note, breaks, one of the ten statuses, and the day summary. A row opens that person's record. A check-out before check-in is still rejected.
+
+A person opens from People or from a register row. Recent history is that employee's stored attendance rows, newest first, at most 14 dates. Days with no row are not filled in. The page shows source, note, and breaks, and the existing correction: one transaction, a new `attendance_corrections` row, the current row updated, an audit `write`. Notes stay ASCII. A repeated break is not inserted. The same page edits the directory fields that exist now, including Slack user id, `left`, and soft-delete. Create stays on People. Soft-delete still only sets `deleted_at`.
+
+Leave requests, file, and moves use the current server actions. Filing still starts at `pending_manager` and does not approve. Approve, reject, and cancel follow decision 10. A rejection still needs a typed reason. When `manager_id` is set, the manager step is not offered to these two accounts. Balances stay two saves. The server rejects sick days, casual days, and probation in one write. The screen does not call the numbers policy.
+
+Contracts and audit keep the same fields and status rules, including `closed_at`. Audit stays read-only. Actions on these screens still append audit rows. Nothing deletes audit or correction rows.
+
+Today stacks on a narrow screen. The other pages keep this shell and scroll. The register is the desktop view.
+
+`dashboard/scripts/shell-check.ts` currently requires the nine-link list. `dashboard/scripts/sign-in-check.ts` requires the old home text, including an empty feature nav. `dashboard/src/features/contracts/check.ts` requires the label `Contract queue`. Those three assertions are updated with the shell. The Attendance href and label stay `/attendance` and `Attendance`, which `attendance/check.ts` already requires. No migration. No change to Zoom, channel checkout, or the Slack jobs.
+
+This pass is done when both signers can use Today, the register, a person's history and correction, the directory edits, leave filing and moves, balances, contracts, audit, and a ranged CSV export. A date with no attendance rows still shows zero counts. The server rules above still hold.
+
 ## Phase 2 — Zoom forwarder
 
 Deliver join and leave events for meeting `88681417651`. Google Meet stays unused.
@@ -150,9 +181,10 @@ The vault names these three and does not specify screens or tables. Specify them
 ## Working order
 
 1. Settle the sign-in decisions. Build Phase 1.
-2. Zoom forwarder.
-3. The two Cloud Automations.
-4. Secrets screen, whenever the key exists. It does not wait on Zoom and it does not block Zoom.
-5. Recruitment, then payroll, then compliance, calendars, and notices, each only when a person asks and the missing detail is supplied.
+2. Dashboard presentation. It does not block the Zoom forwarder.
+3. Zoom forwarder.
+4. The two Cloud Automations.
+5. Secrets screen, whenever the key exists. It does not wait on Zoom and it does not block Zoom.
+6. Recruitment, then payroll, then compliance, calendars, and notices, each only when a person asks and the missing detail is supplied.
 
 Commit and push only when a person asks. `develop` can be created from the first commit on `master`. Day-to-day work lands on `develop`. `AGENTS.md` names `main` as the protected GitHub default. That protection is not recorded in the vault, and this repo has no commits to confirm it.

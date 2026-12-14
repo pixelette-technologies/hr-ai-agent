@@ -11,15 +11,6 @@ import { DIRECTORY_ROLES, DIRECTORY_STATUSES, listWorkingDirectory, type Directo
 
 export const dynamic = "force-dynamic";
 
-const controlStyle: CSSProperties = {
-  font: "inherit",
-  padding: "0.55rem 0.65rem",
-  border: "1px solid var(--line)",
-  borderRadius: "8px",
-  background: "white",
-  color: "var(--ink)",
-};
-
 const actionRowStyle: CSSProperties = {
   display: "flex",
   flexWrap: "wrap",
@@ -44,8 +35,8 @@ export default async function DirectoryPage({
   if (!actor) {
     return (
       <main>
+        <h2>People</h2>
         <section className="card">
-          <h2>Directory</h2>
           <p>Sign in to read the directory.</p>
           <p>
             <a href="/sign-in">Sign in</a>
@@ -63,17 +54,19 @@ export default async function DirectoryPage({
 
   return (
     <main>
-      <section className="card">
-        <h2>Directory</h2>
-        <p className="muted">Working list. Left people stay here. Soft-delete only sets a timestamp.</p>
-        {error ? (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {saved ? <p className="ok">Saved.</p> : null}
-        {allowed ? <CreateForm people={people} /> : null}
-      </section>
+      <h2>People</h2>
+      <p className="muted">Working list. Left people stay here. Soft-delete only sets a timestamp.</p>
+      {error ? (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {saved ? <p className="ok">Saved.</p> : null}
+      {allowed ? (
+        <section className="card">
+          <CreateForm people={people} />
+        </section>
+      ) : null}
       <DirectoryList
         people={people}
         renderActions={allowed ? (person) => <EmployeeEditor people={people} person={person} /> : undefined}
@@ -85,9 +78,11 @@ export default async function DirectoryPage({
 function CreateForm({ people }: { people: readonly DirectoryPerson[] }) {
   return (
     <form action={createEmployeeAction} autoComplete="off" className="stack">
-      <h3 style={{ fontSize: "1.05rem", margin: "0.5rem 0 0" }}>Add employee</h3>
+      <h3 style={{ margin: 0 }}>Add employee</h3>
       <PersonFields people={people} person={null} />
-      <button type="submit">Add employee</button>
+      <button className="btn-primary" type="submit">
+        Add employee
+      </button>
     </form>
   );
 }
@@ -104,20 +99,22 @@ function EmployeeEditor({
       <form action={updateEmployeeAction} autoComplete="off" className="stack">
         <input name="id" type="hidden" value={person.id} />
         <PersonFields people={people} person={person} />
-        <button type="submit">Save</button>
+        <button className="btn-primary" type="submit">
+          Save
+        </button>
       </form>
       <div style={actionRowStyle}>
         {person.status === "active" ? (
           <form action={markLeftAction}>
             <input name="id" type="hidden" value={person.id} />
-            <button className="secondary" type="submit">
+            <button className="btn" type="submit">
               Mark left
             </button>
           </form>
         ) : null}
         <form action={softDeleteEmployeeAction}>
           <input name="id" type="hidden" value={person.id} />
-          <button className="secondary" type="submit">
+          <button className="btn" type="submit">
             Soft-delete
           </button>
         </form>
@@ -159,7 +156,7 @@ function PersonFields({
       </label>
       <label>
         Role
-        <select defaultValue={person?.role ?? "EMPLOYEE"} name="role" required style={controlStyle}>
+        <select defaultValue={person?.role ?? "EMPLOYEE"} name="role" required>
           {DIRECTORY_ROLES.map((role) => (
             <option key={role} value={role}>
               {role}
@@ -177,7 +174,7 @@ function PersonFields({
       </label>
       <label>
         Status
-        <select defaultValue={person?.status ?? "active"} name="status" required style={controlStyle}>
+        <select defaultValue={person?.status ?? "active"} name="status" required>
           {DIRECTORY_STATUSES.map((status) => (
             <option key={status} value={status}>
               {status}
@@ -203,7 +200,7 @@ function ManagerSelect({
     options.push({ id: selectedId, label: selectedName ?? selectedId });
   }
   return (
-    <select defaultValue={selectedId ?? ""} name="managerId" style={controlStyle}>
+    <select defaultValue={selectedId ?? ""} name="managerId">
       <option value="">None</option>
       {options.map((option) => (
         <option key={option.id} value={option.id}>

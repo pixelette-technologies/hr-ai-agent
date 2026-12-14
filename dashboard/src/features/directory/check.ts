@@ -59,6 +59,37 @@ function scanSources(): void {
   const navSource = readFileSync(new URL("../../shell/nav.ts", import.meta.url), "utf8");
   assert(navSource.includes("@/features/directory"), "nav.ts does not mount directory");
   assert(navSource.includes("directoryNav"), "nav.ts omits the directory link");
+  assertPresentation();
+}
+
+function assertPresentation(): void {
+  const indexSource = readFileSync(new URL("index.ts", import.meta.url), "utf8");
+  assert(indexSource.includes('label: "People"'), "the visible nav label is not People");
+
+  const pageSource = readFileSync(new URL("directory-page.tsx", import.meta.url), "utf8");
+  const titles = pageSource.match(/<h2>[\s\S]*?<\/h2>/g) ?? [];
+  assert(titles.length >= 1 && titles.every((title) => title === "<h2>People</h2>"), "the screen title is not People");
+  assert(!pageSource.includes("<h1"), "the directory page renders a site header");
+  assert(!pageSource.includes("<header"), "the directory page renders a site header");
+  assert(pageSource.includes("createEmployeeAction"), "create was removed");
+  assert(pageSource.includes("markLeftAction"), "mark left was removed");
+  assert(pageSource.includes("softDeleteEmployeeAction"), "soft-delete was removed");
+  assert(pageSource.includes("Add employee"), "Add employee is not visible");
+  assert(pageSource.includes("Mark left"), "Mark left is not visible");
+  assert(pageSource.includes("Soft-delete"), "Soft-delete is not visible");
+  assert(!pageSource.includes("U0BE15JE5L5"), "the connector Slack id is in the directory page");
+
+  const listSource = readFileSync(new URL("list-view.tsx", import.meta.url), "utf8");
+  for (const attribute of ["data-slack", "data-start-date", "data-manager", "data-role", "data-status"]) {
+    assert(listSource.includes(attribute), `DirectoryList dropped ${attribute}`);
+  }
+  for (const word of ["Work email", "Slack user id", "Start date", "Status"]) {
+    assert(listSource.includes(word), `DirectoryList dropped ${word}`);
+  }
+  assert(listSource.includes("var(--fill)"), "the status chip does not use the brand fill");
+  assert(!/#[0-9a-fA-F]{3,8}/.test(listSource), "DirectoryList uses a raw color");
+  assert(!/\b(?:green|red|blue)\b/i.test(listSource), "the status chip uses a status color");
+  assert(!listSource.includes("U0BE15JE5L5"), "the connector Slack id is in DirectoryList");
 }
 
 function probeInput(overrides: Partial<DirectoryInput> = {}): DirectoryInput {

@@ -1,16 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { useActionState } from "react";
-
-const fieldStyle: CSSProperties = {
-  font: "inherit",
-  padding: "0.55rem 0.65rem",
-  border: "1px solid var(--line)",
-  borderRadius: "8px",
-  background: "white",
-  color: "var(--ink)",
-};
+import { useActionState, useState } from "react";
 
 type LeaveFormState = { ok: true } | { ok: false; message: string };
 
@@ -51,7 +41,7 @@ export function LeaveFileForm({
       ) : (
         <label>
           Employee
-          <select disabled={pending} name="employeeId" required style={fieldStyle}>
+          <select disabled={pending} name="employeeId" required>
             {employees.map((person) => (
               <option key={person.id} value={person.id}>
                 {person.fullName} (id {person.id})
@@ -62,7 +52,7 @@ export function LeaveFileForm({
       )}
       <label>
         Type
-        <select disabled={pending} name="leaveType" required style={fieldStyle}>
+        <select disabled={pending} name="leaveType" required>
           {leaveTypes.map((leaveType) => (
             <option key={leaveType} value={leaveType}>
               {leaveType}
@@ -98,6 +88,7 @@ export function LeaveMoveForm({
   action: LeaveAction;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const [move, setMove] = useState(choices[0]?.value ?? "");
 
   return (
     <form action={formAction} className="stack" id={`leave-move-form-${requestId}`}>
@@ -107,7 +98,13 @@ export function LeaveMoveForm({
       </p>
       <label>
         Move
-        <select disabled={pending} name="move" required style={fieldStyle}>
+        <select
+          disabled={pending}
+          name="move"
+          onChange={(event) => setMove(event.target.value)}
+          required
+          value={move}
+        >
           {choices.map((choice) => (
             <option key={choice.value} value={choice.value}>
               {choice.label}
@@ -117,8 +114,9 @@ export function LeaveMoveForm({
       </label>
       <label>
         Note
-        <textarea disabled={pending} name="note" rows={3} style={fieldStyle} />
+        <textarea disabled={pending} name="note" required={move === "reject"} rows={3} />
       </label>
+      <p className="muted">A rejection needs a typed reason.</p>
       <FormMessage state={state} />
       <button disabled={pending} type="submit">
         Save move

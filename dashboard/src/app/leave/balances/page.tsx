@@ -1,1 +1,5 @@
-export { LeaveBalancesScreen as default } from "@/features/leave";
+import { redirect } from "next/navigation";
+
+export default function LeaveBalancesPage(): never {
+  redirect("/leave#balances");
+}

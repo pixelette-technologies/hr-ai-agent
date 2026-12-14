@@ -12,7 +12,7 @@ export function LeaveBalanceNote() {
 
 export function LeaveBalanceList({ balances }: { balances: LeaveBalance[] }) {
   return (
-    <section className="card" id="leave-balances">
+    <section className="card" id="balances">
       <h2>Leave balances</h2>
       <LeaveBalanceNote />
       {balances.length === 0 ? (

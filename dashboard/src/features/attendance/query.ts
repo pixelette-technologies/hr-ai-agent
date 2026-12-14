@@ -26,6 +26,10 @@ export type AttendanceRegisterRow = {
   breaks: AttendanceBreak[];
 };
 
+export type EmployeeAttendanceRow = AttendanceRegisterRow & {
+  workDate: string;
+};
+
 export type AttendanceSummary = {
   recorded: number;
   counts: Record<AttendanceStatus, number>;
@@ -48,6 +52,10 @@ type RecordRow = {
   source: AttendanceSource;
   note: string | null;
   status: AttendanceStatus;
+};
+
+type HistoryRecordRow = RecordRow & {
+  work_date: string;
 };
 
 type BreakRow = {
@@ -115,6 +123,58 @@ function mapSummary(row: SummaryRow): AttendanceSummary {
   return { recorded: Number(row.recorded ?? 0), counts };
 }
 
+function toRegisterRow(
+  row: RecordRow,
+  breaksByRecord: Map<string, AttendanceBreak[]>,
+): AttendanceRegisterRow {
+  return {
+    id: row.id,
+    employeeId: row.employee_id,
+    employeeName: row.full_name,
+    checkIn: instant(row.check_in),
+    checkOut: instant(row.check_out),
+    netHours: row.net_hours,
+    source: row.source,
+    note: row.note,
+    status: row.status,
+    breaks: breaksByRecord.get(row.id) ?? [],
+  };
+}
+
+async function breaksFor(ids: string[]): Promise<Map<string, AttendanceBreak[]>> {
+  const breaks = ids.length
+    ? await query<BreakRow>(
+        `select
+           id::text as id,
+           attendance_record_id::text as attendance_record_id,
+           started_at,
+           ended_at,
+           note
+         from attendance_breaks
+         where attendance_record_id = any($1::bigint[])
+         order by started_at, id`,
+        [ids],
+      )
+    : { rows: [] as BreakRow[] };
+
+  const breaksByRecord = new Map<string, AttendanceBreak[]>();
+  for (const row of breaks.rows) {
+    const startedAt = instant(row.started_at);
+    if (!startedAt) {
+      continue;
+    }
+    const list = breaksByRecord.get(row.attendance_record_id) ?? [];
+    list.push({
+      id: row.id,
+      startedAt,
+      endedAt: instant(row.ended_at),
+      note: row.note,
+    });
+    breaksByRecord.set(row.attendance_record_id, list);
+  }
+  return breaksByRecord;
+}
+
 export async function readAttendanceRegister(workDate: string): Promise<AttendanceRegister> {
   const date = parseWorkDate(workDate);
   const records = await query<RecordRow>(
@@ -158,53 +218,42 @@ export async function readAttendanceRegister(workDate: string): Promise<Attendan
        and deleted_at is null`,
   );
 
-  const ids = records.rows.map((row) => row.id);
-  const breaks = ids.length
-    ? await query<BreakRow>(
-        `select
-           id::text as id,
-           attendance_record_id::text as attendance_record_id,
-           started_at,
-           ended_at,
-           note
-         from attendance_breaks
-         where attendance_record_id = any($1::bigint[])
-         order by started_at, id`,
-        [ids],
-      )
-    : { rows: [] as BreakRow[] };
-
-  const breaksByRecord = new Map<string, AttendanceBreak[]>();
-  for (const row of breaks.rows) {
-    const startedAt = instant(row.started_at);
-    if (!startedAt) {
-      continue;
-    }
-    const list = breaksByRecord.get(row.attendance_record_id) ?? [];
-    list.push({
-      id: row.id,
-      startedAt,
-      endedAt: instant(row.ended_at),
-      note: row.note,
-    });
-    breaksByRecord.set(row.attendance_record_id, list);
-  }
+  const breaksByRecord = await breaksFor(records.rows.map((row) => row.id));
 
   return {
     workDate: date,
-    rows: records.rows.map((row) => ({
-      id: row.id,
-      employeeId: row.employee_id,
-      employeeName: row.full_name,
-      checkIn: instant(row.check_in),
-      checkOut: instant(row.check_out),
-      netHours: row.net_hours,
-      source: row.source,
-      note: row.note,
-      status: row.status,
-      breaks: breaksByRecord.get(row.id) ?? [],
-    })),
+    rows: records.rows.map((row) => toRegisterRow(row, breaksByRecord)),
     summary: summary.rows[0] ? mapSummary(summary.rows[0]) : emptySummary(),
     activeHeadcount: Number(headcount.rows[0]?.active_headcount ?? 0),
   };
+}
+
+export async function readEmployeeAttendance(employeeId: string): Promise<EmployeeAttendanceRow[]> {
+  if (!/^[1-9]\d*$/.test(employeeId)) {
+    return [];
+  }
+  const records = await query<HistoryRecordRow>(
+    `select
+       r.id::text as id,
+       r.employee_id::text as employee_id,
+       e.full_name,
+       to_char(r.work_date, 'YYYY-MM-DD') as work_date,
+       r.check_in,
+       r.check_out,
+       r.net_hours::text as net_hours,
+       r.source,
+       r.note,
+       r.status
+     from attendance_records r
+     join employees e on e.id = r.employee_id
+     where r.employee_id = $1::bigint
+     order by r.work_date desc, r.id desc
+     limit 14`,
+    [employeeId],
+  );
+  const breaksByRecord = await breaksFor(records.rows.map((row) => row.id));
+  return records.rows.map((row) => ({
+    ...toRegisterRow(row, breaksByRecord),
+    workDate: row.work_date,
+  }));
 }

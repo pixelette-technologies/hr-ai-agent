@@ -13,7 +13,7 @@ export async function LeaveBalancesScreen() {
     }
     return (
       <main>
-        <section className="card" id="leave-balances">
+        <section className="card" id="balances">
           <h2>Leave balances</h2>
           <p>Sign in to read leave balances.</p>
           <p>

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { actorFromSession, type Actor, type Role } from "@/shell/actor";
 import { endPool, query, withTransaction, type Sql } from "@/shell/db";
 import { attendanceNav } from "./index";
-import { readAttendanceRegister } from "./query";
+import { readAttendanceRegister, readEmployeeAttendance } from "./query";
 import { ATTENDANCE_STATUSES, AttendanceError } from "./rules";
 import { AttendanceRegisterView } from "./view";
 import {
@@ -67,6 +67,19 @@ function scanSources(): void {
   const actionSource = readFileSync(new URL("./actions.ts", import.meta.url), "utf8");
   assert(actionSource.includes("requireActor"), "attendance actions skip the session");
   assert(attendanceNav.href === "/attendance" && attendanceNav.label === "Attendance", "nav item changed");
+  const screenSource = readFileSync(new URL("./screen.tsx", import.meta.url), "utf8");
+  assert(
+    screenSource.includes('from "@/features/audit/export-form"'),
+    "attendance screen does not import the audit export",
+  );
+  assert(screenSource.includes("<ExportForm"), "attendance screen does not render the audit export");
+  assert(
+    !screenSource.includes("exportAttendanceRegister"),
+    "attendance screen added a second export query",
+  );
+  const viewSource = readFileSync(new URL("./view.tsx", import.meta.url), "utf8");
+  assert(!viewSource.includes("Save correction"), "register still renders the correction form");
+  assert(!viewSource.includes('name="status"'), "register still writes a status");
 }
 
 function actor(email: string, role: Role, correctAttendance: boolean): Actor {
@@ -272,7 +285,6 @@ function renderRegister(
     createElement(AttendanceRegisterView, {
       register,
       canCorrect,
-      correctAction: () => undefined,
       breakAction: () => undefined,
     }),
   );
@@ -299,6 +311,122 @@ async function rolledBack(fn: (tx: Sql) => Promise<void>): Promise<void> {
     throw error;
   }
   throw new Error("attendance check committed a transaction");
+}
+
+function shiftDate(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const utc = new Date(Date.UTC(year ?? 2099, (month ?? 1) - 1, (day ?? 1) + days));
+  const y = utc.getUTCFullYear();
+  const m = String(utc.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(utc.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+async function assertEmployeeHistory(employeeId: string): Promise<void> {
+  assert((await readEmployeeAttendance("nope")).length === 0, "invalid employee id invented a date");
+  assert(
+    (await readEmployeeAttendance("999999999")).length === 0,
+    "missing employee invented a date",
+  );
+
+  const latest = await query<{ work_date: string | null }>(
+    `select to_char(max(work_date), 'YYYY-MM-DD') as work_date
+     from attendance_records
+     where employee_id = $1::bigint`,
+    [employeeId],
+  );
+  const origin = latest.rows[0]?.work_date ?? "2099-01-01";
+
+  await rolledBack(async (tx) => {
+    const storedDates: string[] = [];
+    let newestId = "";
+    for (let offset = 1; offset <= 16; offset += 1) {
+      if (offset === 8) {
+        continue;
+      }
+      const workDate = shiftDate(origin, offset);
+      storedDates.push(workDate);
+      const inserted = await tx.query<{ id: string }>(
+        `insert into attendance_records (
+           employee_id, work_date, check_in, source, note, status
+         ) values (
+           $1::bigint, $2::date, $3::timestamptz, 'SLACK', 'history', 'Present'
+         )
+         returning id::text`,
+        [employeeId, workDate, new Date(`${workDate}T08:00:00+05:00`)],
+      );
+      const id = inserted.rows[0]?.id;
+      assert(id, "history row was not inserted");
+      if (offset === 16) {
+        newestId = id;
+        await tx.query(
+          `insert into attendance_breaks (
+             attendance_record_id, started_at, ended_at, note
+           ) values (
+             $1::bigint, $2::timestamptz, $3::timestamptz, 'history break'
+           )`,
+          [
+            id,
+            new Date(`${workDate}T09:00:00+05:00`),
+            new Date(`${workDate}T09:15:00+05:00`),
+          ],
+        );
+      }
+    }
+    assert(storedDates.length === 15, "history fixture stored the wrong number of dates");
+    const history = await readEmployeeAttendance(employeeId);
+    const expected = [...storedDates].sort().reverse().slice(0, 14);
+    assert(history.length === 14, "history did not return the newest 14 stored rows");
+    assert(history.length <= 14, "history returned more than 14 rows");
+    assert(
+      history.map((row) => row.workDate).join(",") === expected.join(","),
+      "history was not newest-first stored dates",
+    );
+    assert(!history.some((row) => row.workDate === shiftDate(origin, 8)), "history invented a date");
+    assert(
+      !history.some((row) => row.workDate === shiftDate(origin, 1)),
+      "history kept a date outside the newest 14",
+    );
+    for (const row of history) {
+      assert(storedDates.includes(row.workDate), "history returned a date that is not stored");
+      assert(row.employeeId === employeeId, "history row changed employee");
+      assert(row.source === "SLACK", "history source changed");
+      assert(row.note === "history", "history note changed");
+      assert(row.status === "Present", "history status changed");
+      assert(row.netHours === null, "history invented net hours");
+      assert(row.checkOut === null, "history invented a check-out");
+      assert(
+        row.checkIn === new Date(`${row.workDate}T08:00:00+05:00`).toISOString(),
+        "history check-in differs from the stored row",
+      );
+    }
+    const newest = history[0];
+    assert(newest && newest.id === newestId, "newest history row was not first");
+    assert(newest.breaks.length === 1, "history dropped a stored break");
+    assert(newest.breaks[0]?.note === "history break", "history break note changed");
+    assert(
+      history.slice(1).every((row) => row.breaks.length === 0),
+      "history invented a break",
+    );
+  });
+
+  const stored = await query<{ work_date: string }>(
+    `select to_char(work_date, 'YYYY-MM-DD') as work_date
+     from attendance_records
+     where employee_id = $1::bigint
+     order by work_date desc, id desc
+     limit 14`,
+    [employeeId],
+  );
+  const live = await readEmployeeAttendance(employeeId);
+  assert(live.length <= 14, "stored history exceeded 14 rows");
+  assert(live.length === stored.rows.length, "stored history invented or dropped a date");
+  for (let index = 0; index < stored.rows.length; index += 1) {
+    assert(
+      live[index]?.workDate === stored.rows[index]?.work_date,
+      "stored history date differs from Neon",
+    );
+  }
 }
 
 async function run(): Promise<void> {
@@ -444,7 +572,12 @@ async function run(): Promise<void> {
     assert(seededHtml.includes("Status Pending HR Review"), "row did not show status");
     assert(seededHtml.includes("Pending HR review."), "pending row was not marked");
     assert(seededHtml.includes("No breaks"), "row did not show an empty break list");
-    assert(seededHtml.includes("Save correction"), "named actor did not see the correction form");
+    assert(
+      seededHtml.includes(`href="/directory/${ammar.id}"`),
+      "row did not open the person record",
+    );
+    assert(!seededHtml.includes("Save correction"), "register showed a correction form");
+    assert(!seededHtml.includes('name="status"'), "register wrote a status");
     assert(seededHtml.includes("Add break"), "named actor did not see the break form");
     await assertRegisterMatchesDatabase(PROBE_DATE);
 
@@ -589,6 +722,8 @@ async function run(): Promise<void> {
   });
 
   assert(sameTotals(before, await totals()), "the rolled-back attendance check changed Neon");
+  await assertEmployeeHistory(ammar.id);
+  assert(sameTotals(before, await totals()), "the history read changed Neon");
   const after = await readAttendanceRegister(PROBE_DATE);
   assert(after.rows.length === 0, "probe attendance row was committed");
   assert(after.summary.counts.Present === 0, "probe summary was committed");

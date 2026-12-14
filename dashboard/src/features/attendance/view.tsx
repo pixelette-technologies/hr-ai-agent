@@ -1,27 +1,32 @@
+import type { ReactNode } from "react";
 import type { AttendanceRegister } from "./query";
-import {
-  ATTENDANCE_SOURCES,
-  ATTENDANCE_STATUSES,
-  formatKarachi,
-  toDateTimeLocal,
-} from "./rules";
+import { ATTENDANCE_STATUSES, formatKarachi } from "./rules";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
+
+const statusChipStyle = {
+  display: "inline-block",
+  background: "var(--fill)",
+  color: "var(--fill-ink)",
+  borderRadius: "999px",
+  padding: "2px 8px",
+  fontWeight: 600,
+} as const;
 
 export function AttendanceRegisterView({
   register,
   canCorrect,
   error,
   notice,
-  correctAction,
   breakAction,
+  exportForm,
 }: {
   register: AttendanceRegister;
   canCorrect: boolean;
   error?: string;
   notice?: string | null;
-  correctAction: FormAction;
   breakAction: FormAction;
+  exportForm?: ReactNode;
 }) {
   return (
     <main>
@@ -35,6 +40,7 @@ export function AttendanceRegisterView({
           <button type="submit">Show day</button>
         </form>
       </section>
+      {exportForm}
       {error ? (
         <section className="card">
           <p className="alert" role="alert">
@@ -65,116 +71,83 @@ export function AttendanceRegisterView({
           <p>No attendance rows for this date.</p>
         </section>
       ) : (
-        register.rows.map((row) => (
-          <section className="card" id={`attendance-${row.id}`} key={row.id}>
-            <h2>{row.employeeName}</h2>
-            {row.status === "Pending HR Review" ? <p>Pending HR review.</p> : null}
-            <p>
-              Check-in {formatKarachi(row.checkIn)}
-              <br />
-              Check-out {formatKarachi(row.checkOut)}
-              <br />
-              Net hours {row.netHours ?? "none"}
-              <br />
-              Source {row.source}
-              <br />
-              Note {row.note ?? "none"}
-              <br />
-              Status {row.status}
-            </p>
-            {row.breaks.length === 0 ? (
-              <p className="muted">No breaks</p>
-            ) : (
-              <ul className="plain">
-                {row.breaks.map((item) => (
-                  <li key={item.id}>
-                    {formatKarachi(item.startedAt)} to {formatKarachi(item.endedAt)}
-                    {item.note ? ` (${item.note})` : ""}
-                  </li>
+        <section className="card">
+          <div className="table-scroll" style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  <th>Check-in</th>
+                  <th>Check-out</th>
+                  <th>Net hours</th>
+                  <th>Source</th>
+                  <th>Note</th>
+                  <th>Breaks</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {register.rows.map((row) => (
+                  <tr id={`attendance-${row.id}`} key={row.id}>
+                    <td>
+                      <a href={`/directory/${row.employeeId}`}>{row.employeeName}</a>
+                    </td>
+                    <td>Check-in {formatKarachi(row.checkIn)}</td>
+                    <td>Check-out {formatKarachi(row.checkOut)}</td>
+                    <td>Net hours {row.netHours ?? "none"}</td>
+                    <td>Source {row.source}</td>
+                    <td>Note {row.note ?? "none"}</td>
+                    <td>
+                      {row.breaks.length === 0 ? (
+                        <p className="muted">No breaks</p>
+                      ) : (
+                        <ul className="plain">
+                          {row.breaks.map((item) => (
+                            <li key={item.id}>
+                              {formatKarachi(item.startedAt)} to {formatKarachi(item.endedAt)}
+                              {item.note ? ` (${item.note})` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                    <td>
+                      <span className="chip" style={statusChipStyle}>
+                        {row.status}
+                      </span>
+                      <p>Status {row.status}</p>
+                      {row.status === "Pending HR Review" ? <p>Pending HR review.</p> : null}
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-            )}
-            {canCorrect ? (
-              <>
-                <form action={correctAction} className="stack">
-                  <input name="recordId" type="hidden" value={row.id} />
-                  <input name="workDate" type="hidden" value={register.workDate} />
-                  <label>
-                    Check-in
-                    <input
-                      defaultValue={toDateTimeLocal(row.checkIn)}
-                      name="checkIn"
-                      type="datetime-local"
-                    />
-                  </label>
-                  <label>
-                    Check-out
-                    <input
-                      defaultValue={toDateTimeLocal(row.checkOut)}
-                      name="checkOut"
-                      type="datetime-local"
-                    />
-                  </label>
-                  <label>
-                    Net hours
-                    <input defaultValue={row.netHours ?? ""} inputMode="decimal" name="netHours" />
-                  </label>
-                  <label>
-                    Source
-                    <select defaultValue={row.source} name="source">
-                      {ATTENDANCE_SOURCES.map((source) => (
-                        <option key={source} value={source}>
-                          {source}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Note
-                    <input defaultValue={row.note ?? ""} name="note" />
-                  </label>
-                  <label>
-                    Status
-                    <select defaultValue={row.status} name="status">
-                      {ATTENDANCE_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Reason
-                    <input name="reason" required />
-                  </label>
-                  <p className="muted">
-                    Leave a time, net hours, or note blank to keep the stored value.
-                  </p>
-                  <button type="submit">Save correction</button>
-                </form>
-                <form action={breakAction} className="stack">
-                  <input name="recordId" type="hidden" value={row.id} />
-                  <input name="workDate" type="hidden" value={register.workDate} />
-                  <label>
-                    Break start
-                    <input name="startedAt" required type="datetime-local" />
-                  </label>
-                  <label>
-                    Break end
-                    <input name="endedAt" type="datetime-local" />
-                  </label>
-                  <label>
-                    Break note
-                    <input name="note" />
-                  </label>
-                  <button type="submit">Add break</button>
-                </form>
-              </>
-            ) : (
-              <p className="muted">This account cannot correct attendance.</p>
-            )}
-          </section>
-        ))
+              </tbody>
+            </table>
+          </div>
+          {canCorrect ? (
+            register.rows.map((row) => (
+              <form action={breakAction} className="stack" key={`break-${row.id}`}>
+                <input name="recordId" type="hidden" value={row.id} />
+                <input name="workDate" type="hidden" value={register.workDate} />
+                <p>{row.employeeName}</p>
+                <label>
+                  Break start
+                  <input name="startedAt" required type="datetime-local" />
+                </label>
+                <label>
+                  Break end
+                  <input name="endedAt" type="datetime-local" />
+                </label>
+                <label>
+                  Break note
+                  <input name="note" />
+                </label>
+                <button type="submit">Add break</button>
+              </form>
+            ))
+          ) : (
+            <p className="muted">This account cannot correct attendance.</p>
+          )}
+        </section>
       )}
     </main>
   );

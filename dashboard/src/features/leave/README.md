@@ -1,3 +1,3 @@
 Leave lane.
 
-Wave 1 exports `LeaveRequestsScreen`, `LeaveBalancesScreen`, and `leaveNav` from this folder. Mount the request screen at `/leave` and the balance screen at `/leave/balances`. `leaveFileNav` and `leaveMoveNav` point at the file and move sections on `/leave`. Filing and moves do not send email or Slack.
+`/leave` shows the request list, the file form, the move form, and the balances. `/leave/balances` redirects to `/leave#balances`. `leaveFileNav` and `leaveMoveNav` point at the file and move sections on `/leave`. Filing still starts at `pending_manager`. Approve is only the HR step. A rejection needs a typed reason. Filing and moves do not send email or Slack.

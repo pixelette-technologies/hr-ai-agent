@@ -2,7 +2,7 @@
 
 Phase 1 of [PLAN.md](PLAN.md). Design: [ARCHITECTURE.md](ARCHITECTURE.md). This file is the work list. Update a task's status when it finishes or when its scope changes.
 
-Phase 1 is complete when every task in this file is `done`. L3, L4, and U2 stay `blocked` until the human answers decisions 9, 10, and 3. Wave 1 and Wave 2 still run while those three are blocked. Finishing Wave 2 does not close them, and it does not answer the decisions for the agent.
+Phase 1 is complete when I3, L3, L4, and U2 are `done`. The presentation tasks further down are a later list. They are not required for Phase 1. L3, L4, and U2 stay `blocked` until the human answers decisions 9, 10, and 3. Wave 1 and Wave 2 still run while those three are blocked. Finishing Wave 2 does not close them, and it does not answer the decisions for the agent.
 
 Zoom, Cloud Automations, secrets, recruitment, payroll, compliance, calendars, and notices are not in this list.
 
@@ -313,3 +313,208 @@ One agent, after D4, A4, L5, C3, and U3 are `done`. This wave does not build L3,
 - Done when: filing, leave moves, and export are each linked, by I1 or by a pass.
 
 Phase 1 is complete when I2 is `done`, L3, L4, and U2 are `done`, and I3 is `done`. I2 does not have to be re-checked under a rule that those three are still `blocked`.
+
+## Dashboard presentation
+
+[PLAN.md](PLAN.md) section "Dashboard presentation". The reference is `dashboard/design/dashboard.html`. Do not seed its sample roster. Do not add a table, a status, or a job. Do not edit `db/`. Do not edit `dashboard/src/features/zoom/`.
+
+Phase 1 lanes are already `done`. These tasks restyle and reassemble those screens. A lane that changes visible copy updates that lane's own check in the same task. It does not delete a write, permission, or audit test to make a restyle pass.
+
+## How to run the presentation with several agents
+
+One agent builds the shell. Six agents then restyle six areas at the same time. Two agents then finish the person page and the sidebar links. They can run together.
+
+| Wave | Who runs | Starts when |
+|---|---|---|
+| P0 | One shell agent, PS1–PS2 | Phase 1 is complete. |
+| P1 | Six agents, one lane each: PD, PA, PL, PC, PU, PT | PS2 is `done`. |
+| P2 | Two agents: PP and PI | PD2, PA3, PL2, PC2, PU2, and PT2 are `done`. |
+
+Do not start P1 before PS2. Six agents will each restyle the shell and overwrite each other.
+
+A P1 agent may create files only inside its lane folder, plus the one app route named on its task. It may import another lane's exported read or action. It must not edit that lane, `dashboard/src/shell/nav.ts`, `dashboard/src/app/layout.tsx`, `dashboard/src/app/globals.css`, or `db/`.
+
+| Lane | Folder the agent owns |
+|---|---|
+| Shell | `dashboard/src/shell/` except `nav.ts`, plus `dashboard/src/app/layout.tsx` and `dashboard/src/app/globals.css` |
+| Today | `dashboard/src/features/today/` and `dashboard/src/app/page.tsx` |
+| Directory | `dashboard/src/features/directory/` and `dashboard/src/app/directory/page.tsx` |
+| Attendance | `dashboard/src/features/attendance/` and `dashboard/src/app/attendance/page.tsx` |
+| Leave | `dashboard/src/features/leave/` and `dashboard/src/app/leave/` |
+| Contracts | `dashboard/src/features/contracts/` and `dashboard/src/app/contracts/page.tsx` |
+| Audit | `dashboard/src/features/audit/` and `dashboard/src/app/audit/` |
+| Person | `dashboard/src/features/person/` and `dashboard/src/app/directory/[id]/page.tsx` |
+| Integration | `dashboard/src/shell/nav.ts` and the nav list in `dashboard/scripts/shell-check.ts` |
+
+`app/directory/page.tsx` and `app/directory/[id]/page.tsx` are different files. The directory lane does not create the `[id]` route. The person lane does not edit `page.tsx` beside it.
+
+## Rules for every presentation agent
+
+- Read the "Dashboard presentation" section of [PLAN.md](PLAN.md) before editing.
+- Brand is `#661a8f`. Secondary, darker, is `#4c1469`. Tertiary, lighter, is `#f3eaf8`. Light and dark use those three. A status chip uses a brand fill only. The status text stays the word. Do not add a green, red, or blue status color.
+- Titles use Newsreader, then Newsreader Fallback. Body, tables, and controls use Outfit, then Outfit Fallback.
+- Do not render a second site header. The shell header is the only one. The screen title is an `h2`.
+- Keep the current server actions. Do not add a second attendance or export query.
+- Notes and audit detail stay ASCII. An `EMPLOYEE` session still cannot correct attendance or approve leave.
+- Do not commit or push unless the human asks.
+- Do not arm a schedule.
+
+## Wave P0 — Shell
+
+### PS1. Chrome, type, and color
+
+- Status: `done`
+- Depends on: Phase 1 complete
+- Owns: `dashboard/src/app/layout.tsx`, `dashboard/src/app/globals.css`, and new files under `dashboard/src/shell/` except `nav.ts`
+- Work: load Newsreader and Outfit with `next/font` and apply the two family stacks. Put the three brand colors on light and dark themes. The root layout is a sidebar plus a header plus the page. The sidebar renders `nav` from `nav.ts` and does not edit that file. The header shows the Pakistan date, the signed-in email, a light/dark control, and sign out. Keep the class names the current feature views already use, and add the new shell classes beside them. Sign-in stays Auth.js. Do not edit `app/page.tsx`.
+- Done when: a signed-in page shows the sidebar and the header, a signed-out visit still reaches sign-in, and `nav.ts` is unchanged.
+
+### PS2. Shell is ready for parallel restyles
+
+- Status: `done`
+- Depends on: PS1
+- Owns: `dashboard/src/app/sign-in/page.tsx` and `dashboard/src/app/forgot-password/page.tsx`
+- Work: those two pages use the same colors and type. They do not gain a second header. Do not start a feature.
+- Done when: PS1 holds, and neither page imports a feature folder.
+
+## Wave P1 — Six agents at once
+
+### PD1. People list
+
+- Status: `done`
+- Depends on: PS2
+- Owns: the directory lane files
+- Work: the working list uses the shell. The visible nav label becomes People. Keep create, `left`, and soft-delete. `DirectoryList` keeps the `data-slack`, `data-start-date`, `data-manager`, `data-role`, and `data-status` attributes, and the visible words Work email, Slack user id, Start date, and Status. Do not render `U0BE15JE5L5`. Do not create `app/directory/[id]/page.tsx`.
+- Done when: `npx tsx src/features/directory/check.ts` passes.
+
+### PD2. Directory lane complete
+
+- Status: `done`
+- Depends on: PD1
+- Owns: nothing new
+- Done when: PD1 holds, and this lane has not edited another lane, `nav.ts`, `layout.tsx`, or `globals.css`.
+
+### PA1. Employee history read
+
+- Status: `done`
+- Depends on: PS2
+- Owns: `dashboard/src/features/attendance/query.ts` and the history case in `check.ts`
+- Work: export `readEmployeeAttendance(employeeId)`. It returns that employee's stored attendance rows, newest first, at most 14. Each row has the register fields: times, net hours, source, note, breaks, and one status. Do not invent a date that has no row. Do not change `readAttendanceRegister`.
+- Done when: the existing attendance write tests still pass, and a new check shows the read returns at most 14 stored rows and does not invent a date.
+
+### PA2. Attendance register
+
+- Status: `done`
+- Depends on: PA1
+- Owns: the attendance view, screen, and `app/attendance/page.tsx`
+- Work: one date, the stored rows only, the day summary, and the active headcount. A row links to `/directory/{employeeId}`. An empty day shows zero counts, the headcount, and the sentence `No attendance rows for this date.` It does not list Ammar and it does not show a correction form. Keep the date control. The correction form moves to the person page, so update the view assertions in `check.ts` that required `Save correction` on the register. Do not delete the tests that call `correctAttendance`, reject a check-out before check-in, reject an `EMPLOYEE`, or reject a duplicate break.
+- Done when: `npx tsx src/features/attendance/check.ts` passes, and the register does not write a status.
+
+### PA3. Export on the attendance screen
+
+- Status: `done`
+- Depends on: PA2
+- Owns: the attendance screen only
+- Work: render the existing audit export form on the attendance screen. A start date through an end date, `readAttendanceRegister` once per day, one `export` audit row. Do not write a second query. Do not edit the audit folder. `/audit/export` stays.
+- Done when: the attendance screen imports the audit export, and the attendance check still passes.
+
+### PA4. Attendance lane complete
+
+- Status: `done`
+- Depends on: PA3
+- Owns: nothing new
+- Done when: PA1–PA3 hold, and this lane has not edited another lane or `nav.ts`.
+
+### PL1. One leave page
+
+- Status: `done`
+- Depends on: PS2
+- Owns: the leave lane files
+- Work: `/leave` shows the request list, the file form, the move form, and the balances. Compose the existing components. Do not put Approve on the file form or on the request-list component. The manager step remains Send to HR when `leaveMovesFor` returns that move. Approve is only the HR step. A rejection still needs a typed reason. When `manager_id` is set, these two accounts do not get the manager step. Filing still starts at `pending_manager`. Keep the probation save and the days save as two forms. The probation form posts no day counts. The days form posts no probation flag. Keep the sentence `Starting settings, not confirmed policy.` `/leave/balances` redirects to `/leave#balances`.
+- Done when: `npx tsx src/features/leave/check.tsx` passes.
+
+### PL2. Leave lane complete
+
+- Status: `done`
+- Depends on: PL1
+- Owns: nothing new
+- Done when: PL1 holds, and this lane has not edited another lane or `nav.ts`.
+
+### PC1. Contract queue
+
+- Status: `done`
+- Depends on: PS2
+- Owns: the contracts lane files
+- Work: restyle the queue inside the shell. Keep the visible words the check already requires: Open, Save status, No Drive link, Not closed, and the open section. `completed` and `voided` still set `closed_at`. `open` and `sent` still clear it. Change the nav label from `Contract queue` to `Contracts` and update that assertion in `check.ts` in this same task. Do not import another feature. Do not mention DocuSign or an envelope.
+- Done when: `npx tsx src/features/contracts/check.ts` passes.
+
+### PC2. Contracts lane complete
+
+- Status: `done`
+- Depends on: PC1
+- Owns: nothing new
+- Done when: PC1 holds, and this lane has not edited another lane or `nav.ts`.
+
+### PU1. Audit list and export route
+
+- Status: `done`
+- Depends on: PS2
+- Owns: the audit lane files
+- Work: the audit list stays read-only and shows actor, action, entity, detail, and time. `/audit/export` still renders the ranged export. There is no delete. In `check.ts`, stop requiring the source text `attendanceExportNav` inside `nav.ts`. Assert instead that the export page still exists and the export behavior test is unchanged: one export, one `export` audit row, attendance rows unchanged.
+- Done when: `npx tsx src/features/audit/check.ts` passes, and the check no longer reads `nav.ts` for the export link.
+
+### PU2. Audit lane complete
+
+- Status: `done`
+- Depends on: PU1
+- Owns: nothing new
+- Done when: PU1 holds, and this lane has not edited another lane or `nav.ts`.
+
+### PT1. Today
+
+- Status: `done`
+- Depends on: PS2
+- Owns: `dashboard/src/features/today/`, `dashboard/src/app/page.tsx`, and the home assertions in `dashboard/scripts/sign-in-check.ts`
+- Work: Today is the Asia/Karachi date from the attendance date helper. Four counts, then the rows that need a person. Needs you is an attendance row in `Pending HR Review` or `Sick Leave (Pending Medical Certificate)`, a leave request in `pending_hr`, or a leave request in `pending_manager` whose `manager_id` is null. After 22:00 Asia/Karachi, a stored row with a check-in and no check-out is listed as no checkout. That line does not write a status. Present, Late, and On leave come from the summary when it exists, otherwise zero. On leave is `Approved Leave` plus `Casual Leave` plus `Sick Leave (Verified)` plus `Sick Leave (Pending Medical Certificate)`. Under the counts, show recorded rows and active headcount from `readAttendanceRegister`. Do not list Late, Early Departure, `Absent / LWOP`, or `Unauthorized Absence` as tasks. Do not invent a person who has no attendance row. Import `readAttendanceRegister` and `listLeaveRequests`. Do not edit those lanes. An attendance row links to `/directory/{employeeId}`. A leave row links to `/leave`. In `sign-in-check.ts`, change only the assertions about the home HTML. Do not change the password reset assertions. The home no longer shows the permission dump, `No features are linked.`, or an empty feature nav.
+- Done when: `npx tsx src/features/today/check.ts` covers each included needs-you case and each excluded case, and the password assertions in `sign-in-check.ts` are untouched.
+
+### PT2. Today lane complete
+
+- Status: `done`
+- Depends on: PT1
+- Owns: nothing new
+- Done when: PT1 holds, and this lane has not edited `layout.tsx`, `globals.css`, or `nav.ts`.
+
+## Wave P2 — Person page and sidebar
+
+PP and PI run together. Neither edits the other's files.
+
+### PP1. Person record
+
+- Status: `done`
+- Depends on: PA1
+- Owns: `dashboard/src/features/person/` and `dashboard/src/app/directory/[id]/page.tsx`
+- Work: call `readEmployeeAttendance`. Show source, note, breaks, and those rows. The correction form calls the existing attendance action. One transaction, a new correction row, the current row updated, an audit `write`. A check-out before check-in is rejected. A repeated break is not inserted. Notes stay ASCII. The same page edits the directory fields that exist now, including Slack user id, `left`, and soft-delete, through the existing directory actions. Create stays on the people list. Do not edit the attendance or directory folders. Add `check.ts` that renders the page from a fixture and asserts Save correction, Slack user id, and no `delete from`.
+- Done when: `npx tsx src/features/person/check.ts` passes, and the attendance and directory checks still pass without edits in those folders.
+
+### PI1. Six sidebar links
+
+- Status: `done`
+- Depends on: PD2, PA4, PL2, PC2, PU2, PT2
+- Owns: `dashboard/src/shell/nav.ts` and the mounted-list assertions in `dashboard/scripts/shell-check.ts`
+- Work: the sidebar list is Today `/`, Attendance `/attendance`, People `/directory`, Leave `/leave`, Contracts `/contracts`, and Audit `/audit`. `nav.ts` must still import `directory`, `attendance`, `leave`, `contracts`, and `audit`, and it must still include the text `directoryNav` and `attendanceNav`. It must not include `attendanceExportNav`. Update `shell-check.ts` to require these six links and no longer require the nine-link list. Do not edit a feature folder.
+- Done when: `npm run shell-check` passes, and `npx tsx src/features/attendance/check.ts`, `npx tsx src/features/directory/check.ts`, and `npx tsx src/features/audit/check.ts` pass.
+
+### PI2. Presentation is linked
+
+- Status: `done`
+- Depends on: PP1 and PI1
+- Owns: nothing new
+- Work: confirm the six screens and the person route. Do not add a feature.
+- Done when: all of the following hold.
+  - Today shows the four counts, the headcount line, and only the needs-you rows. An empty attendance day shows zeros and does not invent a person.
+  - The register links to `/directory/{employeeId}`. The person page corrects through the existing action and edits the directory fields, including Slack user id and soft-delete.
+  - Leave still files at `pending_manager`, keeps two balance saves, and follows decision 10.
+  - Contracts still set `closed_at` for `completed` and `voided`.
+  - Audit has no delete. The ranged export still writes one `export` row and does not change attendance. `/audit/export` still renders.
+  - No secrets screen exists. No schedule was armed. No sample roster was inserted.

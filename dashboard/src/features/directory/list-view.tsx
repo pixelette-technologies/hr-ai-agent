@@ -1,15 +1,31 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { DirectoryPerson } from "./query";
 
-const termStyle = { color: "var(--muted)" };
-const valueStyle = { margin: 0 };
-const fieldsStyle = {
+const fieldsStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "9rem 1fr",
   gap: "0.2rem 0.75rem",
-  margin: "0 0 1rem",
+  margin: 0,
 };
-const nameStyle = { fontSize: "1.15rem", fontWeight: 600, margin: "0 0 0.75rem" };
+
+const nameStyle: CSSProperties = {
+  fontSize: "1.15rem",
+  fontWeight: 500,
+  margin: "0 0 0.75rem",
+};
+
+const valueStyle: CSSProperties = { margin: 0 };
+
+const chipStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  padding: "2px 8px",
+  borderRadius: "999px",
+  fontSize: "0.75rem",
+  fontWeight: 500,
+  background: "var(--fill)",
+  color: "var(--fill-ink)",
+};
 
 export function DirectoryList({
   people,
@@ -32,18 +48,20 @@ export function DirectoryList({
     >
       <h3 style={nameStyle}>{person.fullName}</h3>
       <dl style={fieldsStyle}>
-        <dt style={termStyle}>Work email</dt>
+        <dt className="muted">Work email</dt>
         <dd style={valueStyle}>{person.workEmail ?? ""}</dd>
-        <dt style={termStyle}>Slack user id</dt>
+        <dt className="muted">Slack user id</dt>
         <dd style={valueStyle}>{person.slackUserId ?? ""}</dd>
-        <dt style={termStyle}>Role</dt>
+        <dt className="muted">Role</dt>
         <dd style={valueStyle}>{person.role}</dd>
-        <dt style={termStyle}>Manager</dt>
+        <dt className="muted">Manager</dt>
         <dd style={valueStyle}>{person.managerName ?? ""}</dd>
-        <dt style={termStyle}>Start date</dt>
+        <dt className="muted">Start date</dt>
         <dd style={valueStyle}>{person.startDate ?? ""}</dd>
-        <dt style={termStyle}>Status</dt>
-        <dd style={valueStyle}>{person.status}</dd>
+        <dt className="muted">Status</dt>
+        <dd style={valueStyle}>
+          <span style={chipStyle}>{person.status}</span>
+        </dd>
       </dl>
       {renderActions ? renderActions(person) : null}
     </article>

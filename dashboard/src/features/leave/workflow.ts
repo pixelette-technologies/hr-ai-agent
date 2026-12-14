@@ -320,6 +320,9 @@ export async function applyMoveLeave(actor: Actor, input: MoveLeaveInput): Promi
   if (!allowed.includes(move) || (move === "approve" && actor.role === "EMPLOYEE")) {
     throw new LeaveRequestForbiddenError("This actor cannot move this leave request");
   }
+  if (move === "reject" && note === null) {
+    throw new LeaveRequestInputError("A rejection needs a typed reason.");
+  }
   if (move === "approve" && status !== "pending_hr") {
     throw new LeaveRequestForbiddenError("This actor cannot move this leave request");
   }

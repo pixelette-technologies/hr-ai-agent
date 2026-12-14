@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    try {
+      var stored = localStorage.getItem("hr-final-theme");
+      if (stored === "light" || stored === "dark") document.documentElement.dataset.theme = stored;
+      else if (window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+    } catch (error) {}
+  </script>
+  <style>
+    @font-face {
+      font-family: "Newsreader Fallback";
+      src: local("Palatino Linotype"), local("Palatino"), local("Georgia");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Outfit Fallback";
+      src: local("Segoe UI"), local("Arial");
+      font-display: swap;
+    }
+
+    :root {
+      --brand: #661a8f;
+      --brand-dark: #4c1469;
+      --brand-light: #f3eaf8;
+      --brand-soft: #e4d4f0;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f3f8;
+      --side: #efe8f4;
+      --surface: #fffcfe;
+      --ink: #1c1422;
+      --muted: #5e5368;
+      --line: #e3d9ea;
+      --accent: var(--brand);
+      --accent-ink: #faf6fc;
+      --fill: var(--brand-light);
+      --fill-ink: var(--brand-dark);
+      --strong: var(--brand);
+      --strong-ink: #faf6fc;
+      --mid: var(--brand-dark);
+      --mid-ink: #faf6fc;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #120e16;
+      --side: #1a1422;
+      --surface: #221b2b;
+      --ink: #f6f1f9;
+      --muted: #c9bdd4;
+      --line: #3c3248;
+      --accent: var(--brand-soft);
+      --accent-ink: #1a1022;
+      --fill: #32243f;
+      --fill-ink: var(--brand-soft);
+      --strong: var(--brand-soft);
+      --strong-ink: #1a1022;
+      --mid: var(--brand);
+      --mid-ink: #f6f1f9;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Outfit", "Outfit Fallback";
+      font-size: 15px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+    h1, h2, .brand, .stat b, .person-name {
+      font-family: "Newsreader", "Newsreader Fallback";
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      font-optical-sizing: auto;
+    }
+    button, input, select { font-family: "Outfit", "Outfit Fallback"; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 216px minmax(0, 1fr); }
+    .sidebar { background: var(--side); border-right: 1px solid var(--line); padding: 20px 14px; }
+    .brand { margin: 0 8px 22px; font-size: 1.7rem; }
+    .nav { display: grid; gap: 4px; }
+    .nav button {
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 0.9375rem;
+    }
+    .nav button[aria-current="page"] {
+      background: var(--fill);
+      color: var(--fill-ink);
+      font-weight: 600;
+    }
+    .workspace { display: flex; flex-direction: column; min-width: 0; }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+      padding: 12px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar h1 { margin: 0; font-size: 1.7rem; line-height: 1; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.8125rem; }
+    .bar-actions { display: flex; align-items: center; gap: 10px; }
+    .user { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+    .content { padding: 24px 28px 48px; }
+    h2 { margin: 0 0 12px; font-size: 1.45rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .stat, .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .stat { padding: 14px 16px; }
+    .stat span, .muted { color: var(--muted); font-size: 0.8125rem; }
+    .stat b { display: block; margin-top: 4px; font-size: 2rem; line-height: 1; }
+    .stat.alert b { color: var(--brand); }
+    html[data-theme="dark"] .stat.alert b { color: var(--brand-soft); }
+    .panel { padding: 8px 16px 10px; }
+    .panel h2 { margin: 12px 0 4px; }
+    .section-row, .person, .bar-actions { gap: 12px; }
+    .section-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .person {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 11px 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      text-align: left;
+    }
+    .person:last-child { border-bottom: 0; }
+    .name { font-weight: 500; }
+    .grow { flex: 1; min-width: 0; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn, .btn-primary {
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8125rem;
+      background: transparent;
+      border: 1px solid var(--brand);
+      color: var(--fill-ink);
+    }
+    html[data-theme="dark"] .btn { color: var(--brand-soft); border-color: var(--brand-soft); }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: #faf6fc; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .chip.strong { background: var(--strong); color: var(--strong-ink); }
+    .chip.mid { background: var(--mid); color: var(--mid-ink); }
+    .chip.soft { background: var(--fill); color: var(--fill-ink); }
+    .table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+    th, td { padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--fill); }
+    .record { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    .person-name { margin: 0 0 4px; font-size: 2.4rem; line-height: 1; }
+    form.stack, .stack { display: grid; gap: 10px; }
+    label { display: grid; gap: 4px; color: var(--muted); font-size: 0.8125rem; }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.875rem;
+    }
+    .notice { margin: 0 0 14px; color: var(--fill-ink); font-size: 0.875rem; }
+    .hint { margin: 6px 0 0; color: var(--brand-dark); font-size: 0.8125rem; }
+    html[data-theme="dark"] .hint { color: var(--brand-soft); }
+    .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.8fr); gap: 16px; align-items: start; }
+    .fields { display: grid; grid-template-columns: 8rem 1fr; gap: 6px 12px; margin: 8px 0 0; }
+    .fields dt { color: var(--muted); font-size: 0.8125rem; }
+    .fields dd { margin: 0; }
+    .signin {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .signin .panel { width: min(400px, 100%); padding: 22px; }
+    .hidden { display: none; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; }
+      .brand { margin: 0 8px 8px; font-size: 1.4rem; }
+      .nav { display: flex; overflow-x: auto; }
+      .nav button { white-space: nowrap; }
+      .stats, .record, .split { grid-template-columns: 1fr; }
+      .content, .bar { padding-left: 16px; padding-right: 16px; }
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .person, .actions { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <aside class="sidebar">
+      <p class="brand">HR</p>
+      <nav class="nav" aria-label="Dashboard">
+        <button type="button" data-page="today">Today</button>
+        <button type="button" data-page="attendance">Attendance</button>
+        <button type="button" data-page="people">People</button>
+        <button type="button" data-page="leave">Leave</button>
+        <button type="button" data-page="contracts">Contracts</button>
+        <button type="button" data-page="audit">Audit</button>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="bar">
+        <div>
+          <h1>11 December</h1>
+          <p class="sub">Friday · Asia/Karachi</p>
+        </div>
+        <div class="bar-actions">
+          <p class="user" id="user-label">hr@pixelette.tech</p>
+          <button type="button" class="btn" id="theme">Dark</button>
+          <button type="button" class="btn" id="sign-out">Sign out</button>
+        </div>
+      </header>
+      <main class="content" id="content"></main>
+    </div>
+  </div>
+  <div class="signin hidden" id="signin">
+    <form class="panel stack" id="sign-form">
+      <h2>Sign in</h2>
+      <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="hint hidden" id="sign-hint">Use hr@pixelette.tech or admin@pixelette.tech.</p>
+      <button type="submit" class="btn-primary">Sign in</button>
+    </form>
+  </div>
+  <script>
+    const STATUSES = ["Present", "Late", "Early Departure", "Approved Leave", "Sick Leave (Verified)", "Sick Leave (Pending Medical Certificate)", "Casual Leave", "Absent / LWOP", "Unauthorized Absence", "Pending HR Review"];
+    const people = [
+      { id: "ammar", name: "Ammar Hanif", inn: "13:22", label: "Pending review", tone: "strong", status: "Pending HR Review", email: "ammar.hanif@pixelette.tech", role: "EMPLOYEE", manager: "", start: "", employment: "active", line: "Zoom check-in 13:22", note: "8 Dec checkout came from the channel and replaced Zoom.", break: "—", history: [["11 Dec", "13:22", "—", "Pending review"], ["10 Dec", "12:49", "22:06", "Present"], ["9 Dec", "13:18", "22:04", "Late"], ["8 Dec", "13:16", "21:10", "Early departure"]] },
+      { id: "omar", name: "Omar Farooq", inn: "—", label: "Certificate pending", tone: "strong", status: "Sick Leave (Pending Medical Certificate)", email: "omar.farooq@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2024-03-01", employment: "active", line: "No times stored", note: "", break: "—", history: [["11 Dec", "—", "—", "Certificate pending"], ["10 Dec", "12:52", "22:08", "Present"]] },
+      { id: "ayesha", name: "Ayesha Khan", inn: "13:11", label: "Late", tone: "mid", status: "Late", email: "ayesha.khan@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2023-11-06", employment: "active", line: "Zoom 13:11", note: "", break: "—", history: [["11 Dec", "13:11", "—", "Late"]] },
+      { id: "usman", name: "Usman Ali", inn: "13:09", label: "Late", tone: "mid", status: "Late", email: "usman.ali@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2022-08-15", employment: "active", line: "Zoom 13:09", note: "", break: "—", history: [["11 Dec", "13:09", "—", "Late"]] },
+      { id: "hassan", name: "Hassan Raza", inn: "12:44", label: "Present", tone: "soft", status: "Present", email: "hassan.raza@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2021-01-11", employment: "active", line: "Zoom 12:44", note: "Break 75 min. Slack already notified.", break: "75 min", history: [["11 Dec", "12:44", "—", "Present"]] },
+      { id: "bilal", name: "Syed Bilal Rashid", inn: "12:51", label: "Present", tone: "soft", status: "Present", email: "bilal.rashid@pixelette.tech", role: "EMPLOYEE", manager: "", start: "", employment: "active", line: "Zoom 12:51", note: "", break: "26 min", history: [["11 Dec", "12:51", "—", "Present"], ["10 Dec", "12:47", "22:12", "Present"], ["9 Dec", "13:02", "22:01", "Present"], ["8 Dec", "12:55", "21:40", "Early departure"]] },
+      { id: "sana", name: "Sana Malik", inn: "12:48", label: "Present", tone: "soft", status: "Present", email: "sana.malik@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2024-06-03", employment: "active", line: "Zoom 12:48", note: "Casual leave 15–16 Dec is waiting on HR.", break: "—", history: [["11 Dec", "12:48", "—", "Present"]] },
+      { id: "maryam", name: "Maryam Siddiqui", inn: "12:57", label: "Present", tone: "soft", status: "Present", email: "maryam.siddiqui@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2023-02-20", employment: "active", line: "Zoom 12:57", note: "", break: "22 min", history: [["11 Dec", "12:57", "—", "Present"]] },
+      { id: "fatima", name: "Fatima Noor", inn: "12:40", label: "Present", tone: "soft", status: "Present", email: "fatima.noor@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2020-09-01", employment: "active", line: "Zoom 12:40", note: "", break: "—", history: [["11 Dec", "12:40", "—", "Present"]] },
+      { id: "rabia", name: "Rabia Shah", inn: "12:55", label: "Present", tone: "soft", status: "Present", email: "rabia.shah@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2022-04-18", employment: "active", line: "Zoom 12:55", note: "", break: "—", history: [["11 Dec", "12:55", "—", "Present"]] },
+      { id: "nadia", name: "Nadia Hussain", inn: "12:46", label: "Present", tone: "soft", status: "Present", email: "nadia.hussain@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2021-07-12", employment: "active", line: "Zoom 12:46", note: "", break: "—", history: [["11 Dec", "12:46", "—", "Present"]] },
+      { id: "kamran", name: "Kamran Iqbal", inn: "12:52", label: "Present", tone: "soft", status: "Present", email: "kamran.iqbal@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2019-05-06", employment: "active", line: "Zoom 12:52", note: "", break: "—", history: [["11 Dec", "12:52", "—", "Present"]] },
+      { id: "sara", name: "Sara Javed", inn: "13:01", label: "Present", tone: "soft", status: "Present", email: "sara.javed@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2024-01-08", employment: "active", line: "Zoom 13:01", note: "", break: "—", history: [["11 Dec", "13:01", "—", "Present"]] },
+      { id: "danish", name: "Danish Mehmood", inn: "12:43", label: "Present", tone: "soft", status: "Present", email: "danish.mehmood@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2023-09-25", employment: "active", line: "Zoom 12:43", note: "", break: "—", history: [["11 Dec", "12:43", "—", "Present"]] },
+      { id: "hira", name: "Hira Abbas", inn: "12:50", label: "Present", tone: "soft", status: "Present", email: "hira.abbas@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2022-12-01", employment: "active", line: "Zoom 12:50", note: "", break: "—", history: [["11 Dec", "12:50", "—", "Present"]] },
+      { id: "hina", name: "Hina Qureshi", inn: "—", label: "On leave", tone: "soft", status: "Approved Leave", email: "hina.qureshi@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2021-10-04", employment: "active", line: "Casual leave today", note: "", break: "—", history: [["11 Dec", "—", "—", "On leave"]] },
+      { id: "zain", name: "Zain Ahmed", inn: "—", label: "No row", tone: "", status: "Present", email: "zain.ahmed@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2024-09-16", employment: "active", line: "No row yet", note: "", break: "—", history: [["11 Dec", "—", "—", "No row"]] },
+      { id: "imran", name: "Imran Qureshi", inn: "—", label: "No row", tone: "", status: "Present", email: "imran.qureshi@pixelette.tech", role: "EMPLOYEE", manager: "", start: "2020-02-10", employment: "active", line: "No row yet", note: "", break: "—", history: [["11 Dec", "—", "—", "No row"]] }
+    ];
+    const byId = Object.fromEntries(people.map((person) => [person.id, person]));
+    let requests = [
+      { id: "lv-sana", personId: "sana", type: "casual", start: "2026-12-15", end: "2026-12-16", status: "pending_hr", note: "" },
+      { id: "lv-maryam", personId: "maryam", type: "casual", start: "2026-12-18", end: "2026-12-18", status: "pending_manager", note: "" },
+      { id: "lv-hina", personId: "hina", type: "casual", start: "2026-12-11", end: "2026-12-11", status: "approved", note: "" }
+    ];
+    let balances = [
+      { personId: "ammar", sick: "6", casual: "6", probation: false },
+      { personId: "bilal", sick: "6", casual: "6", probation: false },
+      { personId: "sana", sick: "5", casual: "4", probation: false },
+      { personId: "hina", sick: "4", casual: "3", probation: false }
+    ];
+    let contracts = [
+      { id: "c1", personId: "sara", subject: "Employment contract", status: "open" },
+      { id: "c2", personId: "hira", subject: "Contract renewal", status: "sent" },
+      { id: "c3", personId: "kamran", subject: "Employment contract", status: "completed" }
+    ];
+    let audit = [
+      { action: "write", entity: "attendance", detail: "Zoom day stored", time: "11 Dec 17:40" },
+      { action: "export", entity: "attendance", detail: "10 Dec CSV", time: "10 Dec 22:30" }
+    ];
+    const state = { page: "today", personId: "ammar", returnTo: "people", notice: "", signedIn: true, email: "hr@pixelette.tech", leaveError: "" };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function chip(person) {
+      if (!person.tone) return el("span", "muted", person.label);
+      return el("span", "chip " + person.tone, person.label);
+    }
+    function statusChip(text, tone) {
+      if (!tone) return el("span", "muted", text);
+      return el("span", "chip " + tone, text);
+    }
+    function leaveLabel(status) {
+      if (status === "pending_hr") return ["Waiting on HR", "strong"];
+      if (status === "pending_manager") return ["Waiting on manager", "mid"];
+      if (status === "approved") return ["Approved", "soft"];
+      if (status === "rejected") return ["Rejected", "mid"];
+      return ["Cancelled", "soft"];
+    }
+    function addAudit(action, entity, detail) {
+      audit.unshift({ action, entity, detail, time: "11 Dec 19:14" });
+    }
+    function button(label, className, attrs) {
+      const node = el("button", className, label);
+      node.type = "button";
+      Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    }
+    function personRow(person, page) {
+      const row = button("", "person");
+      row.dataset.open = page;
+      row.dataset.person = person.id;
+      const name = el("span", "name grow", person.name);
+      row.append(name, chip(person));
+      return row;
+    }
+
+    function renderToday() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      const stats = el("div", "stats");
+      [["Needs you", "3", true], ["Present", "11", false], ["Late", "2", false], ["On leave", "1", false]].forEach(([label, value, alert]) => {
+        const card = el("div", "stat" + (alert ? " alert" : ""));
+        card.append(el("span", "", label), el("b", "", value));
+        stats.append(card);
+      });
+      root.append(stats, el("h2", "", "Needs you"));
+      const panel = el("div", "panel");
+      panel.append(personRow(byId.ammar, "person"), personRow(byId.omar, "person"));
+      const sana = button("", "person");
+      sana.dataset.open = "leave";
+      sana.append(el("span", "name grow", "Sana Malik · 15–16 Dec"), statusChip("Leave waiting", "strong"));
+      panel.append(sana);
+      root.append(panel);
+      return root;
+    }
+
+    function renderAttendance() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      const head = el("div", "section-row");
+      head.append(el("h2", "", "Attendance"));
+      head.append(button("Export CSV", "btn", { "data-export": "1" }));
+      const wrap = el("div", "table-scroll");
+      const table = el("table");
+      table.innerHTML = "<thead><tr><th>Person</th><th>In</th><th>Break</th><th>Status</th></tr></thead>";
+      const body = el("tbody");
+      people.forEach((person) => {
+        const tr = el("tr");
+        tr.dataset.open = "person";
+        tr.dataset.person = person.id;
+        tr.tabIndex = 0;
+        ["name", "inn", "break"].forEach((key) => tr.append(el("td", "", person[key])));
+        const td = el("td");
+        td.append(chip(person));
+        tr.append(td);
+        body.append(tr);
+      });
+      table.append(body);
+      wrap.append(table);
+      root.append(head, wrap);
+      return root;
+    }
+
+    function renderPeople() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      root.append(el("h2", "", "People"));
+      const wrap = el("div", "table-scroll");
+      const table = el("table");
+      table.innerHTML = "<thead><tr><th>Person</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>";
+      const body = el("tbody");
+      people.forEach((person) => {
+        const tr = el("tr");
+        tr.dataset.open = "person";
+        tr.dataset.person = person.id;
+        tr.tabIndex = 0;
+        [person.name, person.email, person.role, person.employment].forEach((value) => tr.append(el("td", "", value)));
+        body.append(tr);
+      });
+      table.append(body);
+      wrap.append(table);
+      root.append(wrap);
+      return root;
+    }
+
+    function renderPerson() {
+      const person = byId[state.personId] || people[0];
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      root.append(button("Back", "btn", { "data-page": state.returnTo }));
+      const grid = el("div", "record");
+      const main = el("div", "panel");
+      main.style.padding = "18px";
+      main.append(el("p", "muted", "Employee"), el("h2", "person-name", person.name), el("p", "muted", person.line));
+      const wrap = el("div", "table-scroll");
+      wrap.style.marginTop = "16px";
+      const table = el("table");
+      table.innerHTML = "<thead><tr><th>Date</th><th>In</th><th>Out</th><th>Status</th></tr></thead>";
+      const body = el("tbody");
+      person.history.forEach((row) => {
+        const tr = el("tr");
+        row.forEach((cell) => tr.append(el("td", "", cell)));
+        body.append(tr);
+      });
+      table.append(body);
+      wrap.append(table);
+      main.append(wrap);
+      if (person.note) main.append(el("p", "muted", person.note));
+      const form = el("form", "panel stack");
+      form.id = "correct";
+      form.style.padding = "16px";
+      form.append(el("h2", "", "Correction"));
+      form.append(field("Check-in", "time", "in", person.inn === "—" ? "" : "2026-12-11T" + person.inn));
+      form.append(field("Check-out", "time", "out", ""));
+      const statusLabel = el("label", "", "Status");
+      const select = el("select");
+      select.name = "status";
+      STATUSES.forEach((status) => {
+        const option = el("option", "", status);
+        option.value = status;
+        if (status === person.status) option.selected = true;
+        select.append(option);
+      });
+      statusLabel.append(select);
+      form.append(statusLabel);
+      form.append(field("Note", "text", "note", ""));
+      const save = el("button", "btn-primary", "Save correction");
+      save.type = "submit";
+      form.append(save);
+      const details = el("form", "panel stack");
+      details.id = "details";
+      details.style.padding = "16px";
+      details.style.marginTop = "16px";
+      details.append(el("h2", "", "Directory"));
+      details.append(field("Work email", "email", "email", person.email));
+      details.append(field("Role", "text", "role", person.role));
+      details.append(field("Manager", "text", "manager", person.manager));
+      details.append(field("Start date", "date", "start", person.start));
+      const emp = el("label", "", "Status");
+      const empSelect = el("select");
+      empSelect.name = "employment";
+      ["active", "left"].forEach((value) => {
+        const option = el("option", "", value);
+        option.value = value;
+        if (value === person.employment) option.selected = true;
+        empSelect.append(option);
+      });
+      emp.append(empSelect);
+      details.append(emp);
+      const saveDetails = el("button", "btn-primary", "Save person");
+      saveDetails.type = "submit";
+      details.append(saveDetails);
+      main.append(details);
+      grid.append(main, form);
+      root.append(grid);
+      return root;
+    }
+
+    function field(label, type, name, value) {
+      const node = el("label", "", label);
+      const input = el("input");
+      input.type = type === "time" ? "datetime-local" : type;
+      input.name = name;
+      input.value = value || "";
+      node.append(input);
+      return node;
+    }
+
+    function renderLeave() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      const split = el("div", "split");
+      const queue = el("div", "panel");
+      queue.append(el("h2", "", "Requests"));
+      requests.forEach((request) => {
+        const person = byId[request.personId];
+        const [label, tone] = leaveLabel(request.status);
+        const row = el("div", "person");
+        const text = el("span", "grow");
+        text.append(el("span", "name", person.name));
+        text.append(document.createTextNode(" "));
+        text.append(el("span", "muted", request.type + " · " + request.start.slice(8) + "–" + request.end.slice(8) + " Dec"));
+        row.append(text, statusChip(label, tone));
+        if (request.status === "pending_hr" || request.status === "pending_manager") {
+          const actions = el("div", "actions");
+          const reason = el("input", "reason");
+          reason.type = "text";
+          reason.placeholder = "Reason";
+          reason.setAttribute("aria-label", "Reason");
+          reason.dataset.reasonFor = request.id;
+          if (state.leaveError === request.id) reason.value = state.leaveDraft || "";
+          actions.append(reason, button("Approve", "btn-primary", { "data-leave": request.id, "data-move": "approve" }), button("Reject", "btn", { "data-leave": request.id, "data-move": "reject" }));
+          row.append(actions);
+          if (state.leaveError === request.id) row.append(el("p", "hint", "Add a reason."));
+        }
+        queue.append(row);
+      });
+      const file = el("form", "stack");
+      file.id = "file-leave";
+      file.style.padding = "8px 0 12px";
+      file.append(el("h2", "", "File leave"));
+      const who = el("label", "", "Person");
+      const whoSelect = el("select");
+      whoSelect.name = "personId";
+      people.forEach((person) => {
+        const option = el("option", "", person.name);
+        option.value = person.id;
+        whoSelect.append(option);
+      });
+      who.append(whoSelect);
+      const type = el("label", "", "Type");
+      const typeSelect = el("select");
+      typeSelect.name = "type";
+      ["sick", "casual", "emergency", "other"].forEach((value) => {
+        const option = el("option", "", value);
+        option.value = value;
+        typeSelect.append(option);
+      });
+      type.append(typeSelect);
+      file.append(who, type, field("Starts", "date", "start", ""), field("Ends", "date", "end", ""));
+      const submit = el("button", "btn-primary", "File request");
+      submit.type = "submit";
+      file.append(submit);
+      queue.append(file);
+      const side = el("div", "panel");
+      side.append(el("h2", "", "Balances"));
+      const form = el("form");
+      form.id = "balances";
+      balances.forEach((row) => {
+        const person = byId[row.personId];
+        const line = el("div", "person");
+        line.append(el("span", "name grow", person.name));
+        line.append(miniNumber("sick", row.personId, row.sick), miniNumber("casual", row.personId, row.casual));
+        const box = el("label", "muted");
+        box.style.display = "flex";
+        box.style.gap = "6px";
+        box.style.alignItems = "center";
+        const input = el("input");
+        input.type = "checkbox";
+        input.name = "probation-" + row.personId;
+        input.checked = row.probation;
+        input.style.width = "auto";
+        box.append(input, document.createTextNode("Probation"));
+        line.append(box);
+        form.append(line);
+      });
+      const save = el("button", "btn-primary", "Save balances");
+      save.type = "submit";
+      save.style.margin = "8px 0 12px";
+      form.append(save);
+      side.append(form);
+      split.append(queue, side);
+      root.append(split);
+      return root;
+    }
+
+    function miniNumber(name, personId, value) {
+      const label = el("label", "muted", name);
+      const input = el("input");
+      input.type = "number";
+      input.min = "0";
+      input.name = name + "-" + personId;
+      input.value = value;
+      input.style.width = "4.5rem";
+      label.append(input);
+      return label;
+    }
+
+    function renderContracts() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      root.append(el("h2", "", "Contracts"));
+      const panel = el("div", "panel");
+      contracts.forEach((row) => {
+        const person = byId[row.personId];
+        const line = el("div", "person");
+        const text = el("span", "grow");
+        text.append(el("span", "name", row.subject));
+        text.append(document.createTextNode(" "));
+        text.append(el("span", "muted", person.name));
+        const select = el("select");
+        select.dataset.contract = row.id;
+        select.setAttribute("aria-label", "Status for " + row.subject);
+        ["open", "sent", "completed", "voided"].forEach((status) => {
+          const option = el("option", "", status);
+          option.value = status;
+          if (status === row.status) option.selected = true;
+          select.append(option);
+        });
+        select.style.width = "9rem";
+        line.append(text, select);
+        panel.append(line);
+      });
+      root.append(panel);
+      return root;
+    }
+
+    function renderAudit() {
+      const root = el("div");
+      if (state.notice) root.append(el("p", "notice", state.notice));
+      root.append(el("h2", "", "Audit"));
+      const panel = el("div", "panel");
+      audit.forEach((row) => {
+        const line = el("div", "person");
+        line.append(el("span", "name", row.action), el("span", "grow", row.entity + " · " + row.detail), el("span", "muted", row.time));
+        panel.append(line);
+      });
+      root.append(panel);
+      return root;
+    }
+
+    function render() {
+      const content = document.getElementById("content");
+      const view = { today: renderToday, attendance: renderAttendance, people: renderPeople, person: renderPerson, leave: renderLeave, contracts: renderContracts, audit: renderAudit }[state.page] || renderToday;
+      content.replaceChildren(view());
+      const current = state.page === "person" ? "people" : state.page;
+      document.querySelectorAll(".nav button").forEach((buttonNode) => {
+        if (buttonNode.dataset.page === current) buttonNode.setAttribute("aria-current", "page");
+        else buttonNode.removeAttribute("aria-current");
+      });
+      document.getElementById("user-label").textContent = state.email;
+      document.getElementById("theme").textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark";
+    }
+
+    function openPerson(id, returnTo) {
+      state.personId = id;
+      state.returnTo = returnTo;
+      state.page = "person";
+      state.notice = "";
+      state.leaveError = "";
+      render();
+    }
+
+    document.getElementById("content").addEventListener("click", (event) => {
+      const pageButton = event.target.closest("[data-page]");
+      const opener = event.target.closest("[data-open]");
+      const exportButton = event.target.closest("[data-export]");
+      const leaveButton = event.target.closest("[data-leave]");
+      if (pageButton) {
+        state.page = pageButton.dataset.page;
+        state.notice = "";
+        render();
+        return;
+      }
+      if (opener) {
+        if (opener.dataset.open === "leave") {
+          state.page = "leave";
+          state.notice = "";
+          render();
+          return;
+        }
+        openPerson(opener.dataset.person, state.page === "person" ? state.returnTo : state.page);
+        return;
+      }
+      if (exportButton) {
+        const lines = ["Person,In,Break,Status"].concat(people.map((person) => [person.name, person.inn, person.break, person.label].join(",")));
+        const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "attendance-2026-12-11.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        addAudit("export", "attendance", "11 Dec CSV");
+        state.notice = "Export saved.";
+        render();
+        return;
+      }
+      if (leaveButton) {
+        const request = requests.find((item) => item.id === leaveButton.dataset.leave);
+        const reason = document.querySelector('[data-reason-for="' + request.id + '"]');
+        const text = reason ? reason.value.trim() : "";
+        if (leaveButton.dataset.move === "reject" && !text) {
+          state.leaveError = request.id;
+          state.leaveDraft = "";
+          render();
+          return;
+        }
+        request.status = leaveButton.dataset.move === "approve" ? "approved" : "rejected";
+        request.note = text;
+        addAudit("write", "leave", request.personId + " " + request.status);
+        state.leaveError = "";
+        state.notice = request.status === "approved" ? "Leave approved." : "Leave rejected.";
+        render();
+      }
+    });
+
+    document.getElementById("content").addEventListener("change", (event) => {
+      const select = event.target.closest("[data-contract]");
+      if (!select) return;
+      const row = contracts.find((item) => item.id === select.dataset.contract);
+      row.status = select.value;
+      addAudit("write", "contract", row.subject + " " + row.status);
+      state.notice = "Contract updated.";
+      render();
+    });
+
+    document.getElementById("content").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const person = byId[state.personId];
+      if (form.id === "correct" && person) {
+        const data = new FormData(form);
+        person.status = String(data.get("status") || person.status);
+        person.label = person.status === "Pending HR Review" ? "Pending review" : person.status === "Approved Leave" ? "On leave" : person.status === "Sick Leave (Pending Medical Certificate)" ? "Certificate pending" : person.status;
+        person.tone = person.label === "Pending review" || person.label === "Certificate pending" ? "strong" : person.label === "Late" || person.label === "Early Departure" ? "mid" : "soft";
+        const note = String(data.get("note") || "").trim();
+        if (note) person.note = note;
+        person.line = "Correction saved";
+        if (person.history[0]) person.history[0][3] = person.label;
+        addAudit("write", "attendance", person.name);
+        state.notice = "Correction saved.";
+        render();
+      }
+      if (form.id === "details" && person) {
+        const data = new FormData(form);
+        person.email = String(data.get("email") || "");
+        person.role = String(data.get("role") || person.role);
+        person.manager = String(data.get("manager") || "");
+        person.start = String(data.get("start") || "");
+        person.employment = String(data.get("employment") || person.employment);
+        addAudit("write", "employee", person.name);
+        state.notice = "Person saved.";
+        render();
+      }
+      if (form.id === "file-leave") {
+        const data = new FormData(form);
+        const start = String(data.get("start") || "");
+        const end = String(data.get("end") || "");
+        if (!start || !end) {
+          state.notice = "Choose a start and an end.";
+          render();
+          return;
+        }
+        requests.unshift({ id: "lv-" + Date.now(), personId: String(data.get("personId")), type: String(data.get("type")), start, end, status: "pending_manager", note: "" });
+        addAudit("write", "leave", "filed");
+        state.notice = "Request filed.";
+        render();
+      }
+      if (form.id === "balances") {
+        const data = new FormData(form);
+        balances.forEach((row) => {
+          row.sick = String(data.get("sick-" + row.personId) || row.sick);
+          row.casual = String(data.get("casual-" + row.personId) || row.casual);
+          row.probation = data.get("probation-" + row.personId) === "on";
+        });
+        addAudit("write", "leave balance", "counts stored");
+        state.notice = "Balances saved.";
+        render();
+      }
+    });
+
+    document.getElementById("content").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      const row = event.target.closest("tr[data-person]");
+      if (!row) return;
+      openPerson(row.dataset.person, state.page);
+    });
+
+    document.querySelector(".nav").addEventListener("click", (event) => {
+      const buttonNode = event.target.closest("[data-page]");
+      if (!buttonNode) return;
+      state.page = buttonNode.dataset.page;
+      state.notice = "";
+      state.leaveError = "";
+      render();
+    });
+
+    document.getElementById("theme").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("hr-final-theme", next); } catch (error) {}
+      render();
+    });
+
+    document.getElementById("sign-out").addEventListener("click", () => {
+      state.signedIn = false;
+      document.getElementById("shell").classList.add("hidden");
+      document.getElementById("signin").classList.remove("hidden");
+    });
+
+    document.getElementById("sign-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      const email = String(data.get("email") || "").trim().toLowerCase();
+      const password = String(data.get("password") || "");
+      const hint = document.getElementById("sign-hint");
+      if ((email !== "hr@pixelette.tech" && email !== "admin@pixelette.tech") || !password) {
+        hint.classList.remove("hidden");
+        return;
+      }
+      hint.classList.add("hidden");
+      state.signedIn = true;
+      state.email = email;
+      document.getElementById("shell").classList.remove("hidden");
+      document.getElementById("signin").classList.add("hidden");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
