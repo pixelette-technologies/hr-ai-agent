@@ -37,6 +37,8 @@ function assertSources(): void {
 
   const screen = readSource("screen.tsx");
   assert(screen.includes("readEmployeeAttendance("), "screen does not call readEmployeeAttendance");
+  assert(screen.includes("readDirectoryPerson("), "screen only reads the working list");
+  assert(screen.includes("onWorkingList={person.onWorkingList}"), "a stored person off the working list is hidden");
   assert(screen.includes("correctAttendanceAction"), "correction form misses the attendance action");
   assert(screen.includes("updateEmployeeAction"), "directory edit misses the update action");
   assert(screen.includes("markLeftAction"), "left misses the directory action");
@@ -125,6 +127,7 @@ function render(props: {
   rows: readonly EmployeeAttendanceRow[];
   canCorrect?: boolean;
   canEdit?: boolean;
+  onWorkingList?: boolean;
 }): string {
   return renderToStaticMarkup(
     createElement(PersonView, {
@@ -133,6 +136,7 @@ function render(props: {
       rows: props.rows,
       canCorrect: props.canCorrect ?? true,
       canEdit: props.canEdit ?? true,
+      onWorkingList: props.onWorkingList ?? true,
       correctAction: unusedAction,
       updateAction: unusedAction,
       leftAction: unusedAction,
@@ -183,6 +187,14 @@ function assertFixture(): void {
   assert(!left.includes("Mark left"), "a left person was offered Mark left");
   assert(left.includes("Soft-delete"), "a left person lost soft-delete");
   assert(left.includes("Save correction"), "a left person lost correction");
+
+  const removed = render({ person: person(), rows: history(), onWorkingList: false });
+  assert(removed.includes("This person is off the working list."), "a removed person was treated as missing");
+  assert(removed.includes("Save correction"), "a removed person lost correction");
+  assert(removed.includes("Slack user id"), "a removed person dropped Slack user id");
+  assert(!removed.includes("Save person"), "a removed person offered a directory save");
+  assert(!removed.includes("Soft-delete"), "a removed person offered soft-delete");
+  assert(!removed.includes("This person is not on the working list."), "a removed person used the missing copy");
 
   const denied = render({ person: person(), rows: history(), canCorrect: false, canEdit: false });
   assert(!denied.includes("Save correction"), "a denied account could correct");

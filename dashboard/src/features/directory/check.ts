@@ -90,6 +90,7 @@ function assertPresentation(): void {
   assert(!/#[0-9a-fA-F]{3,8}/.test(listSource), "DirectoryList uses a raw color");
   assert(!/\b(?:green|red|blue)\b/i.test(listSource), "the status chip uses a status color");
   assert(!listSource.includes("U0BE15JE5L5"), "the connector Slack id is in DirectoryList");
+  assert(listSource.includes("href={`/directory/${person.id}`}"), "People does not open a person");
 }
 
 function probeInput(overrides: Partial<DirectoryInput> = {}): DirectoryInput {
@@ -300,6 +301,8 @@ async function run(): Promise<void> {
   assert(html.includes('data-slack="U02RCD68GPJ"'), "Ammar's Slack user id was not shown");
   assert(html.includes('data-slack="U09CK74P961"'), "Bilal's Slack user id was not shown");
   assert(!html.includes("U0BE15JE5L5"), "the connector Slack id was rendered");
+  assert(html.includes(`href="/directory/${ammar.id}"`), "Ammar does not open a person record");
+  assert(html.includes(`href="/directory/${bilal.id}"`), "Bilal does not open a person record");
 
   const ammarHistory = await historyOf(ammar.id);
   const bilalHistory = await historyOf(bilal.id);

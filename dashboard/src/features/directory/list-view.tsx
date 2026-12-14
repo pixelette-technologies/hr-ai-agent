@@ -46,7 +46,9 @@ export function DirectoryList({
       data-status={person.status}
       key={person.id}
     >
-      <h3 style={nameStyle}>{person.fullName}</h3>
+      <h3 style={nameStyle}>
+        <a href={`/directory/${person.id}`}>{person.fullName}</a>
+      </h3>
       <dl style={fieldsStyle}>
         <dt className="muted">Work email</dt>
         <dd style={valueStyle}>{person.workEmail ?? ""}</dd>

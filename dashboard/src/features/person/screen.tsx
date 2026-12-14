@@ -5,7 +5,7 @@ import {
   softDeleteEmployeeAction,
   updateEmployeeAction,
 } from "@/features/directory/actions";
-import { listWorkingDirectory } from "@/features/directory/query";
+import { listWorkingDirectory, readDirectoryPerson } from "@/features/directory/query";
 import {
   canChangeDirectory,
   canCorrectAttendance,
@@ -35,11 +35,11 @@ export default async function PersonScreen({
   }
 
   const { id } = await params;
-  const [people, rows] = await Promise.all([
+  const [people, person, rows] = await Promise.all([
     listWorkingDirectory(),
+    readDirectoryPerson(id),
     readEmployeeAttendance(id),
   ]);
-  const person = people.find((item) => item.id === id);
   if (!person) {
     return <PersonMissing />;
   }
@@ -47,9 +47,10 @@ export default async function PersonScreen({
   return (
     <PersonView
       canCorrect={actor.role !== "EMPLOYEE" && canCorrectAttendance(actor)}
-      canEdit={canChangeDirectory(actor)}
+      canEdit={person.onWorkingList && canChangeDirectory(actor)}
       correctAction={correctAttendanceAction}
       leftAction={markLeftAction}
+      onWorkingList={person.onWorkingList}
       people={people}
       person={person}
       rows={rows}

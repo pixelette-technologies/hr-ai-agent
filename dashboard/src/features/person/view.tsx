@@ -77,6 +77,7 @@ export function PersonView({
   rows,
   canCorrect,
   canEdit,
+  onWorkingList = true,
   correctAction,
   updateAction,
   leftAction,
@@ -87,6 +88,7 @@ export function PersonView({
   rows: readonly EmployeeAttendanceRow[];
   canCorrect: boolean;
   canEdit: boolean;
+  onWorkingList?: boolean;
   correctAction: FormAction;
   updateAction: FormAction;
   leftAction: FormAction;
@@ -229,7 +231,8 @@ export function PersonView({
       ) : null}
       <section className="card">
         <h2>Directory</h2>
-        {canEdit ? (
+        {onWorkingList ? null : <p>This person is off the working list.</p>}
+        {canEdit && onWorkingList ? (
           <>
             <form action={updateAction} autoComplete="off" className="stack">
               <input name="id" type="hidden" value={person.id} />
