@@ -11,7 +11,7 @@ Do not add a feature this plan does not name. Where a rule is unconfirmed, store
 - `db/attendance-writes.sql` is the attendance write shape. `skills/hr-meeting-watch` writes only for someone already in `employees`, matched on Slack user id, and sends the day report to Rana Asif (`U02R5LH0UKV`) and Gulnaz Akhtar (`U0C45HFUZDE`).
 - Ammar Hanif and Syed Bilal Rashid are active employees. Role `EMPLOYEE`. Start date and manager are empty. No national ID, bank detail, or encryption key was stored.
 - `dashboard/` is the Next.js app. Sign-in is Auth.js email and password for the two accounts in decision 1. Password hashes are in `dashboard_signers` (migration `002_dashboard_signers`). The home nav lists directory, attendance, leave requests, file leave, leave moves, leave balances, the contract queue, the audit log, and attendance export. Git `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. Day-to-day work is on `develop`. Push only when a person asks.
-- A cloud run confirmed Slack, Gmail, and Neon for Cloud Agents. Those connections are separate from this machine. No Cloud Automation is armed. No Zoom forwarder exists.
+- A cloud run confirmed Slack, Gmail, and Neon for Cloud Agents. Those connections are separate from this machine. The Zoom forwarder is live. Attendance cloud jobs are armed (schedules live in Cursor Automations, not in git): morning attendance, evening attendance, day report, checkout DM, plus inbox, CEO DM, leave check, and digest.
 - The Slack connector is `U0BE15JE5L5`, `hr@pixelette.tech`. Ammar's employee Slack id is `U02RCD68GPJ`. The meeting-watch skill still pairs him with the HR mailbox. Do not copy `U0BE15JE5L5` onto his employee row.
 - `hr-agent-handoff` is stale on three facts: it still says Neon has no tables, the directory is empty, and the next cloud job is a noon check. The 7–9 Dec notes supersede those claims. Use the handoff for standing rules. Do not follow its "next session, in order" list.
 
@@ -129,17 +129,21 @@ Decision 8 is answered. An unmatched or ambiguous display name is stored as not 
 
 Zoom sends `meeting.participant_joined` and `meeting.participant_left` to `POST /api/zoom` on the deployed dashboard. That route checks Zoom's signature and inserts `zoom_participant_events`. The screens do not watch Zoom. The secret token lives in `ZOOM_WEBHOOK_SECRET_TOKEN` in an env file. It is not in git, the vault, or chat. The app is created on the Zoom account that owns meeting `88681417651` and is not published to the Marketplace. Every other meeting id is dropped.
 
-## Phase 3 — Two Cloud Automations
+## Phase 3 — Cloud attendance jobs
 
-These run without the laptop. They are the first attendance writer and the first report that do not need this machine. The forwarder from Phase 2 only feeds them.
+These run without the laptop. Schedules are Cursor Automations crons in **UTC** (Pakistan is UTC+5). One automation accepts only one cron trigger; morning uses `5,15 8 * * 1-5` so both 13:05 and 13:15 fire. The Zoom forwarder from Phase 2 feeds `zoom_participant_events`. Function `apply_zoom_attendance(date)` (migrations `004`–`007`) and `apply_channel_checkout` (`008`) stay on Neon.
 
-1. **Zoom attendance.** Function `apply_zoom_attendance(date)` in migration `004_zoom_attendance_apply`, with status rules in `005_zoom_attendance_status`. Friday is the same workday in `007_friday_same_as_workday`. It is the only writer for the Phase 2 feed. For one Asia/Karachi date it reads join and leave events for `88681417651`, skips `not_in_directory`, and upserts the current attendance row with `source` `ZOOM`. Check-in is the first `joined`. Checkout is the last `left` only when that leave is the person’s last event. A break is a `left` followed by a later `joined` at or after check-in, inserted only when that start is not already stored. Net hours are the span minus closed breaks when both times exist. A dashboard correction, or a row whose source is still `SLACK`, is left alone. A missing event does not set `Absent / LWOP` or `Unauthorized Absence`. On time is a check-in at or before 13:05 on every day, including Friday. A later check-in is `Late`. There is no separate Friday return time. After 22:00, a checkout before 22:00 is `Early Departure`. When both late and early apply, the status is `Early Departure` and the note says `late check-in`. Before 22:00 a leave stays a break, not an early departure. Screen sharing is not recorded. A checkout post in `#remote-attendance` is `apply_channel_checkout` in migration `008_channel_checkout`. “Yesterday” or a named date updates that day. A post with no clock time is not written. The stated time replaces a Zoom checkout, and a correction is stored first so this writer does not put the Zoom time back. A stated time before 22:00 is `Early Departure`.
-2. **10 Dec 2026 exception.** Syed Bilal Rashid (`U09CK74P961`) check-in is 13:00 Asia/Karachi. His Zoom events at or before 16:29 Pakistan time were tests and are ignored for check-in, checkout, and breaks. Later leaves after that cutoff can set checkout. The repeating job keeps 13:00.
-3. **Day close.** Around 22:20 Asia/Karachi (after the 22:15 writer pass), read `attendance_day_summary` and the active-employee count (`status = 'active'` and `deleted_at is null`). When the summary view returns no row, the report says the recorded counts are zero. Include names from today’s events with `not_in_directory`. Send that report to Rana Asif and Gulnaz Akhtar only. Do not send it to Ammar. Do not post it in `#remote-attendance`.
+**Priority:** Slack `#remote-attendance` wins over Zoom for check-in, breaks, and checkout. Zoom is fallback when Slack has no evidence. People may leave Zoom for other meetings, so Zoom leave/rejoin is not the preferred break source. Breaks are measured from Slack `Break` / `Back` posts (case-insensitive): `Break` starts; `Back` ends at message time; `Back at HH:MM` ends at that Asia/Karachi clock time; `Back N mint/min/mins/minutes ago` ends at now minus N minutes. Only the poster’s own employee row.
 
-The writer runs every 15 minutes from 12:00 through 22:15 Asia/Karachi. Once both jobs are armed, the session stops writing attendance and stops sending this report. The file-before-the-flag check still applies before any later pass marks someone absent. The Chrome fallback cannot run in a cloud job. If that check cannot run, the status is `Pending HR Review`, not an absence.
+1. **HR morning attendance** (renamed from HR Zoom attendance writer). Weekdays at **13:05 and 13:15** Asia/Karachi (`5,15 8 * * 1-5` UTC). Neon + Slack. Reads `#remote-attendance` for check-in; Slack check-in wins and is stored as source `SLACK`. For people with no Slack check-in, calls `apply_zoom_attendance` for today’s Asia/Karachi date. On time is a first check-in at or before 13:05 every day, including Friday; later is `Late`. Does not invent status, mark absent, or insert employees. Does not let Zoom overwrite Slack or corrected rows. Leave check stays at **13:20** so it runs after these two folds.
+2. **HR evening attendance**. Weekdays at **22:15** Asia/Karachi (`15 17 * * 1-5` UTC). Neon + Slack. Separate job (second cron cannot share the morning automation). Writes **breaks and checkout**: Slack first from `#remote-attendance`; Zoom `apply_zoom_attendance` only as fallback where Slack has no break/checkout evidence. After 22:00, a checkout before 22:00 is `Early Departure`. When both late and early apply, status is `Early Departure` and the note says `late check-in`. Screen sharing is not recorded. Does not DM people and does not send the executive report.
+3. **HR day attendance report**. Weekdays at **22:20** Asia/Karachi (`20 17 * * 1-5` UTC). After the evening fold, reads `attendance_day_summary` and active headcount (`status = 'active'` and `deleted_at is null`). When the summary view returns no row, recorded counts are zero. Includes today’s Zoom names with `not_in_directory`. Sends to Rana Asif (`U02R5LH0UKV`) and Gulnaz Akhtar (`U0C45HFUZDE`) only. Not Ammar. Not `#remote-attendance`.
+4. **HR checkout DM**. Weekdays at **22:25** Asia/Karachi (`25 17 * * 1-5` UTC). Follow-up only. Breaks from Slack only — does not treat Zoom leave/rejoin as breaks. DMs a person with a Slack `Break` and no matching `Back`. DMs a person with check-in and no checkout; if `#remote-attendance` has their checkout clock time, applies it via `apply_channel_checkout` (correction first so Zoom does not put the Zoom time back). “Yesterday” or a named date updates that day; no clock time is not written. Soft HR tone. Does not send the day report.
+5. **10 Dec 2026 exception.** Syed Bilal Rashid (`U09CK74P961`) check-in stays 13:00 Asia/Karachi. Zoom events at or before 16:29 Pakistan time that day were tests and are ignored for check-in, checkout, and breaks.
 
-Phase 3 does not schedule the hourly inbox sweep, the CEO DM watch, the Adnan invoice watcher, inbox triage, screening, document QA, renewals, or the digest. Those stay on the session.
+There is **no** every-15-minute writer. Once these jobs are armed, the session stops writing attendance and stops sending this report. The file-before-the-flag check still applies before any later pass marks someone absent. The Chrome fallback cannot run in a cloud job. If that check cannot run, the status is `Pending HR Review`, not an absence.
+
+Other cloud jobs (inbox hour, CEO DM watch, leave check, digest) are also armed; their schedules are not in git. Adnan invoice watcher, screening/doc QA channel trigger, renewals, and DocuSign stay off until asked.
 
 ## Secrets, when a key exists
 
@@ -173,7 +177,7 @@ The vault names these three and does not specify screens or tables. Specify them
 - Learning, benefits, and performance reviews.
 - A mail sender. Gmail stays read, label, and draft.
 - Hiring, firing, or leave approval by the agent.
-- A multi-agent framework, an orchestrator, or a vector store. Attendance's three roles stay one session, then the two automations in Phase 3.
+- A multi-agent framework, an orchestrator, or a vector store. Attendance's three roles stay one session, then the Phase 3 cloud attendance jobs.
 - DocuSign envelope creation or voiding. When DocuSign is connected, `hr-renewals` reconciles and a person approves any reminder. Issuance stays a human flow.
 - A deletion schedule for attendance or medical files, until a retention period is written down.
 - Any use of the red `hr` vault.
@@ -183,7 +187,7 @@ The vault names these three and does not specify screens or tables. Specify them
 1. Settle the sign-in decisions. Build Phase 1.
 2. Dashboard presentation. It does not block the Zoom forwarder.
 3. Zoom forwarder.
-4. The two Cloud Automations.
+4. Phase 3 cloud attendance jobs (morning, evening, day report, checkout DM) — armed; keep PLAN and vault in sync when schedules change.
 5. Secrets screen, whenever the key exists. It does not wait on Zoom and it does not block Zoom.
 6. Recruitment, then payroll, then compliance, calendars, and notices, each only when a person asks and the missing detail is supplied.
 

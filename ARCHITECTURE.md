@@ -6,7 +6,7 @@ The July 2026 assessment of the retired Next.js app is [AUDIT.md](AUDIT.md). Tha
 
 Operational knowledge lives in Pix Vault slug `operational-hr-vault`. The red `hr` vault is local-only and out of bounds. Notes hold names, times, decisions, and paths. They do not hold national IDs, bank details, salaries, medical notes, or secrets.
 
-`hr-agent-handoff` still says Neon has no tables, the directory is empty, and the next cloud job is a noon check. Those three claims are stale. `2026-12-07` records migration `001_hr_first_slice` applied. `2026-12-08` adds the two employees. `2026-12-09` sets the later jobs as a Zoom join/leave write and a close around 22:15. Read the handoff for standing rules. Do not follow its "next session, in order" list, do not recreate the schema, and do not arm a noon schedule.
+`hr-agent-handoff` still says Neon has no tables, the directory is empty, and the next cloud job is a noon check. Those three claims are stale. `2026-12-07` records migration `001_hr_first_slice` applied. `2026-12-08` adds the two employees. Phase 2 Zoom forwarder and Phase 3 cloud attendance jobs are armed (see PLAN Phase 3). Read the handoff for standing rules. Do not follow its "next session, in order" list, do not recreate the schema, and do not arm a noon schedule.
 
 ## Current state
 
@@ -16,12 +16,13 @@ Operational knowledge lives in Pix Vault slug `operational-hr-vault`. The red `h
 | `employees` | Two active rows, both role `EMPLOYEE`, start date and manager empty. Ammar Hanif (Slack `U02RCD68GPJ`, id 1). Syed Bilal Rashid (Slack `U09CK74P961`, id 2). |
 | Attendance, leave, contracts, secrets, audit | Tables exist. No attendance rows from the setup. No encryption key. No secret values. |
 | `dashboard/` | Next.js app. Auth.js email and password. Home nav lists directory, attendance, leave requests, file leave, leave moves, leave balances, the contract queue, the audit log, and CSV attendance export. |
-| Agent runtime | No server, no scheduler. Six procedure files. A session runs them. |
+| Agent runtime | Six procedure files for session work. Attendance write and day report are cloud jobs (Cursor Automations). Schedules are not in git. |
 | Connectors on this project | Slack, Gmail, Drive, Neon, Pix Vault. DocuSign is not connected. The Slack connector is user `U0BE15JE5L5`, `hr@pixelette.tech`. That identity is the HR mailbox. It is not Ammar's employee row (`U02RCD68GPJ`). |
 | Cloud Agent check (9 Dec 2026) | Slack, Gmail, and Neon were checked from a cloud run. Those connections are separate from the ones on this machine. |
-| Zoom | Standing meeting `88681417651` (`https://us06web.zoom.us/j/88681417651`). No join/leave forwarder. Google Meet is retired. |
-| Git | `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. `main` is the published branch and the GitHub default. `develop` does not exist yet. |
-| `TASK.md` | Phase 1 dashboard task list. One shell, then five feature lanes, then integration. |
+| Zoom | Standing meeting `88681417651`. Join/leave webhook → `POST /api/zoom` → `zoom_participant_events`. Google Meet is retired. |
+| Cloud attendance jobs | Morning (13:05/13:15), evening (22:15), day report (22:20), checkout DM (22:25), weekdays. Slack `#remote-attendance` wins over Zoom for check-in, breaks, and checkout. |
+| Git | `origin` is `https://github.com/pixelette-technologies/hr-ai-agent.git`. Day-to-day on `develop`. `main` is the protected default. |
+| `TASK.md` | Phase 1 and dashboard presentation tasks. |
 
 ## Two planes
 
@@ -37,8 +38,8 @@ flowchart LR
   end
   subgraph agent ["Agent"]
     Skills["skills/ procedures"]
-    Fwd["Later: Zoom forwarder delivers events"]
-    Auto["Later: two Cloud Automations"]
+    Fwd["Zoom forwarder delivers events"]
+    Auto["Cloud attendance jobs"]
   end
   subgraph sources ["Sources"]
     Slack["Slack"]
@@ -171,13 +172,13 @@ Recruitment, payroll, a compliance register, calendars, and notices are named fo
 
 There is one session, not a multi-agent runtime. During attendance it plays three roles in order: the meeting monitor, then the leave verifier where both bases are silent, then the reporting role that assigns one status and writes the database. The monitor only monitors. The verifier only recommends. The reporting role finalizes. If a required step did not run, the status is `Pending HR Review`.
 
-No cloud schedule is armed. The watch does not run while the machine is off. Session timers die with the session. That is a current limit, not a second product.
+Attendance write, day report, and checkout chase are cloud jobs and run without the laptop. Other watchers (inbox hour, CEO DM, leave check, digest) are also cloud-armed; Adnan invoice watcher and screening stay off or session-bound until asked. Session-only timers still die with the session.
 
 ### Procedures
 
 | File | Does | Stops before |
 |---|---|---|
-| `skills/hr-meeting-watch/SKILL.md` | Runs the shift. Reads `#remote-attendance` (`C046Y5H1S9Z`) and, when a live participant list can be read, the standing Zoom. Checks the inbox, DMs, and today's exceptions before any absence flag. Writes attendance for people already in `employees`. Sends the day report. Inside the shift it also re-arms three session timers: an hourly inbox sweep at :07, a CEO DM watch for Rana about every 3 minutes, and an Adnan invoice watcher. | Inserting an employee. Treating a failed Zoom read as absence. Finalizing leave. Sending the report to Ammar or posting it in the channel. Arming a cloud schedule. Deleting a break. |
+| `skills/hr-meeting-watch/SKILL.md` | Standing rules for the shift, two bases, and file-before-the-flag. Cloud morning/evening jobs and the day report now own the laptop-free write and report; this skill is the procedure reference, not the only runtime. | Inserting an employee. Treating a failed Zoom read as absence. Finalizing leave. Sending the report to Ammar or posting it in the channel. Deleting a break. |
 | `skills/hr-inbox/SKILL.md` | Triages `hr@pixelette.tech`. Labels. Drafts replies. | Sending. Approving leave. Stating a hiring decision. |
 | `skills/hr-screen/SKILL.md` | Writes an advisory CV report in the session: sub-scores, a recommendation, interview questions. `isAiGenerated=false`. | Advancing or rejecting a candidate. The ATS it describes is not built. |
 | `skills/hr-renewals/SKILL.md` | Would reconcile envelopes, Drive copies, and the roster. | Running that reconciliation: DocuSign is not connected. Creating or voiding an envelope. |
@@ -186,13 +187,15 @@ No cloud schedule is armed. The watch does not run while the machine is off. Ses
 
 Some procedures still name the retired app (`hr-dashboard/src/lib/...`) and a local vault under `C:\Users\A M M A R\Brain\HR Vault\`. Those paths are not this system. This session uses `operational-hr-vault`, Neon `hr-manager`, and the tables in `db/`. The meeting-watch frontmatter still says Google Meet. The body says Meet is retired. Follow the body.
 
-The hourly inbox sweep, the CEO DM watch, and the Adnan invoice watcher stay on the session. They die with the session. Phase 3 does not schedule them. If Gmail fails, the skill falls back to Chrome on this machine. That fallback cannot run in a cloud job. When the file-before-the-flag check cannot run, the status is `Pending HR Review`.
+Inbox hour, CEO DM watch, leave check, and digest are cloud-armed. The Adnan invoice watcher stays off until asked. If Gmail fails, the skill falls back to Chrome on this machine. That fallback cannot run in a cloud job. When the file-before-the-flag check cannot run, the status is `Pending HR Review`.
 
 ### Attendance watch
 
 The shift is 12:00–23:00 Asia/Karachi. The workday closes at 22:00. The net target is 8 hours after breaks. Watchers stay quiet outside the shift window.
 
-Two bases, in order: the channel, then Zoom. Formal reads are the stand-up window (about 12:50–13:10) and the end-of-shift window (about 21:50–22:15). A participant counts only from a live read that lists them. If that read cannot be done, the meeting basis is unverified, not absent. A person absent from one sampled read is "not observed". The Zoom writer marks `Late` when check-in is after 13:05 Asia/Karachi. Friday uses that same line. There is no separate Friday return time. It marks `Early Departure` only once 22:00 has passed and checkout is before 22:00. When both late and early apply, the status is `Early Departure` and the note says `late check-in`. A `#remote-attendance` checkout post updates the date named in the post. “Yesterday” is the previous Pakistan date. A post with no clock time is not stored. The stated time replaces a Zoom checkout. `apply_channel_checkout` writes a correction first, so a later Zoom pass leaves that row alone. A stated time before 22:00 is `Early Departure`.
+Two bases, in order: the channel, then Zoom. **Slack wins** over Zoom for check-in, breaks, and checkout. Cloud jobs (not a 15-minute loop): **morning attendance** at 13:05 and 13:15 (check-in; Slack then Zoom fallback); **leave check** at 13:20; **evening attendance** at 22:15 (breaks and checkout; Slack then Zoom fallback); **day report** at 22:20; **checkout DM** at 22:25. Cron expressions are UTC in Automations (`5,15 8`, `15 17`, `20 17`, `25 17`, weekdays `1-5`).
+
+Breaks come from `#remote-attendance`: `Break` / `Back` (any case), including `Back at HH:MM` and `Back N min/mint ago`. Zoom leave/rejoin is fallback only. On time is check-in at or before 13:05 Asia/Karachi every day, including Friday. Later is `Late`. `Early Departure` only once 22:00 has passed and checkout is before 22:00. When both late and early apply, status is `Early Departure` and the note says `late check-in`. A `#remote-attendance` checkout post updates the date named in the post. “Yesterday” is the previous Pakistan date. A post with no clock time is not stored. The stated time replaces a Zoom checkout. `apply_channel_checkout` writes a correction first, so a later Zoom pass leaves that row alone. A stated time before 22:00 is `Early Departure`. Checkout DM chases missing checkout and incomplete Slack breaks (`Break` without `Back`); it does not treat Zoom leave as a break.
 
 Before any absence flag, the session checks that person's HR email for at least the last 14 days, their recent DMs, today's exceptions, and the vault. A broken Gmail connector is not a reason to skip the inbox. "Inbox unverified" is allowed only after every path has failed.
 
@@ -225,14 +228,15 @@ Session notes go to `operational-hr-vault` through the vault tools. They record 
 
 ## Later runtime
 
-The working order is the dashboard, then a Zoom forwarder for meeting `88681417651`, then two Cloud Automations. The forwarder writes join and leave events to an append-only table. It does not write attendance, does not set `source` to `ZOOM`, and does not insert an employee. Phase 3 reads that table.
+The Zoom forwarder for meeting `88681417651` and the Phase 3 cloud attendance jobs are in place. The forwarder writes join and leave events to an append-only table. It does not write attendance and does not insert an employee. Cloud jobs read that table and `#remote-attendance`.
 
-1. The attendance automation is the only writer for that feed. It upserts the current row, inserts a break only when that break is not already stored, and inserts an audit row. `source` becomes `ZOOM` for those writes. A missing event is not an absence. Until this automation exists, the session remains the only writer and `source` stays `SLACK`.
-2. Around 22:15 Asia/Karachi the day-close automation reads the summary and the active headcount, says zero when the summary view returns no row, and sends the same report to Rana and Gulnaz.
+1. **Morning attendance** folds check-in (Slack > Zoom). **Evening attendance** folds breaks and checkout (Slack > Zoom fallback). `apply_zoom_attendance` upserts Zoom-sourced rows; Slack check-in uses source `SLACK`. A missing event is not an absence.
+2. **Day report** at 22:20 Asia/Karachi reads the summary and active headcount, says zero when the summary view returns no row, and sends to Rana and Gulnaz only.
+3. **Checkout DM** at 22:25 chases missing checkout and incomplete Slack breaks.
 
 Decision 8 answers how a Zoom participant becomes `employees.slack_user_id`. There is no Zoom id column. An unmatched or ambiguous name is reported and is not inserted.
 
-Those two automations replace the laptop-bound attendance write and the laptop-bound report. They do not become a multi-agent platform. The hourly inbox sweep, the CEO DM watch, the Adnan invoice watcher, document QA, screening, renewals, and the digest stay session procedures. The Chrome inbox fallback stays on this machine.
+These jobs replace the laptop-bound attendance write and report. They are not a multi-agent platform. Screening, renewals, Adnan invoice watcher, and DocuSign stay off until asked. The Chrome inbox fallback stays on this machine.
 
 ## Later product surfaces
 
