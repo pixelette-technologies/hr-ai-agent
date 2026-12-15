@@ -10,18 +10,18 @@ export const leaveRequestsNav = {
 };
 
 export const leaveBalancesNav = {
-  href: "/leave/balances",
+  href: "/leave?view=balances",
   label: "Leave balances",
 };
 
 export const leaveNav = [leaveRequestsNav, leaveBalancesNav];
 
 export const leaveFileNav = {
-  href: "/leave#file-leave",
+  href: "/leave?file=1",
   label: "File leave",
 };
 
 export const leaveMoveNav = {
-  href: "/leave#leave-moves",
+  href: "/leave",
   label: "Leave moves",
 };

@@ -308,18 +308,21 @@ ul.plain {
   padding: 24px 28px 48px;
 }
 
-.shell:has(.people-page) {
+.shell:has(.people-page),
+.shell:has(.leave-page) {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
 }
 
-.workspace:has(.people-page) {
+.workspace:has(.people-page),
+.workspace:has(.leave-page) {
   min-height: 0;
   overflow: hidden;
 }
 
-.content:has(.people-page) {
+.content:has(.people-page),
+.content:has(.leave-page) {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -328,12 +331,100 @@ ul.plain {
   padding-bottom: 24px;
 }
 
-.people-page {
+.people-page,
+.leave-page {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.leave-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  margin-top: 0.35rem;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--side);
+}
+
+.leave-view-tabs .leave-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.35rem 0.95rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.leave-view-tabs .leave-tab:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--fill) 75%, transparent);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.leave-view-tabs .leave-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.leave-view-tabs .leave-tab[aria-current="page"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #faf6fc;
+}
+
+.leave-view-tabs .leave-tab[aria-current="page"]:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #faf6fc;
+}
+
+html[data-theme="dark"] .leave-view-tabs .leave-tab[aria-current="page"]:hover {
+  background: color-mix(in srgb, var(--brand) 75%, var(--brand-light));
+  border-color: color-mix(in srgb, var(--brand) 75%, var(--brand-light));
+}
+
+.leave-row-flag {
+  position: relative;
+  z-index: 1;
+  margin-left: 0.55rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--fill-ink);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.leave-move-block {
+  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.leave-page .people-table {
+  width: max(100%, 34rem);
 }
 
 .people-head {
@@ -351,6 +442,7 @@ ul.plain {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(420px, 1.35fr) minmax(300px, 0.9fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -507,18 +599,22 @@ ul.plain {
     grid-template-rows: minmax(220px, 1fr) minmax(280px, 1.2fr);
   }
 
-  .shell:has(.people-page) {
+  .shell:has(.people-page),
+  .shell:has(.leave-page) {
     height: auto;
     max-height: none;
     overflow: visible;
   }
 
   .workspace:has(.people-page),
-  .content:has(.people-page) {
+  .workspace:has(.leave-page),
+  .content:has(.people-page),
+  .content:has(.leave-page) {
     overflow: visible;
   }
 
-  .people-page {
+  .people-page,
+  .leave-page {
     height: auto;
     min-height: calc(100dvh - 140px);
   }

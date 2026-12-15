@@ -44,7 +44,7 @@ export function LeaveFileForm({
           <select disabled={pending} name="employeeId" required>
             {employees.map((person) => (
               <option key={person.id} value={person.id}>
-                {person.fullName} (id {person.id})
+                {person.fullName}
               </option>
             ))}
           </select>
@@ -69,7 +69,11 @@ export function LeaveFileForm({
         <input disabled={pending} name="endsOn" required type="date" />
       </label>
       <FormMessage state={state} />
-      <button disabled={pending || employees.length === 0} type="submit">
+      <button
+        className="btn-primary"
+        disabled={pending || employees.length === 0}
+        type="submit"
+      >
         File request
       </button>
     </form>
@@ -118,7 +122,7 @@ export function LeaveMoveForm({
       </label>
       <p className="muted">A rejection needs a typed reason.</p>
       <FormMessage state={state} />
-      <button disabled={pending} type="submit">
+      <button className="btn-primary" disabled={pending} type="submit">
         Save move
       </button>
     </form>

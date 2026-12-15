@@ -5,7 +5,7 @@ import { actorFromSession, type Actor } from "../../shell/actor";
 import { endPool, query, withTransaction } from "../../shell/db";
 import { readWorkingEmployees } from "../../shell/employees";
 import { LeaveBalanceForm } from "./balance-form";
-import { LeaveBalanceNote } from "./balance-list";
+import { LeaveBalanceList, LeaveBalanceNote } from "./balance-list";
 import {
   applyLeaveBalance,
   LeaveBalanceForbiddenError,
@@ -15,7 +15,7 @@ import {
   saveLeaveBalance,
 } from "./balances";
 import { LeaveFileForm, LeaveMoveForm } from "./request-forms";
-import { LeaveRequestList } from "./request-list";
+import { LeaveRequestDetail, LeaveRequestList } from "./request-list";
 import { listLeaveRequests, type LeaveRequest } from "./requests";
 import {
   applyFileLeave,
@@ -158,22 +158,32 @@ async function main(): Promise<void> {
   }
   for (const request of listed) {
     assert(
-      requestHtml.includes(`(id ${request.employeeId})`),
+      requestHtml.includes(`data-employee-id="${request.employeeId}"`),
       "leave list is missing the employee",
     );
-    assert(requestHtml.includes(`Type: ${request.leaveType}`), "leave list is missing the type");
     assert(
-      requestHtml.includes(`Dates: ${request.startsOn} to ${request.endsOn}`),
+      requestHtml.includes(`(id ${request.employeeId})`),
+      "leave list is missing the employee id",
+    );
+    assert(
+      requestHtml.includes(`data-type="${request.leaveType}"`),
+      "leave list is missing the type",
+    );
+    assert(
+      requestHtml.includes(`${request.startsOn} to ${request.endsOn}`),
       "leave list is missing the dates",
     );
-    assert(requestHtml.includes(`Status: ${request.status}`), "leave list is missing the status");
+    assert(
+      requestHtml.includes(`data-status="${request.status}"`),
+      "leave list is missing the status",
+    );
     if (request.managerId) {
       assert(
-        requestHtml.includes(`id ${request.managerId}`),
+        requestHtml.includes(`data-manager-id="${request.managerId}"`),
         "leave list is missing the manager",
       );
     } else {
-      assert(requestHtml.includes("Manager: None"), "a null manager was replaced");
+      assert(requestHtml.includes(">None<"), "a null manager was replaced");
     }
   }
 
@@ -191,15 +201,22 @@ async function main(): Promise<void> {
     hrNote: "hr note text",
   };
   const fixtureHtml = renderToStaticMarkup(<LeaveRequestList requests={[fixture]} />);
-  assert(fixtureHtml.includes("Example Person (id 7)"), "fixture employee missing");
-  assert(fixtureHtml.includes("Type: sick"), "fixture type missing");
-  assert(fixtureHtml.includes("Dates: 2026-12-01 to 2026-12-02"), "fixture dates missing");
-  assert(fixtureHtml.includes("Status: pending_manager"), "fixture status missing");
-  assert(fixtureHtml.includes("Manager: None"), "fixture manager missing");
-  assert(fixtureHtml.includes("Manager note: manager note text"), "fixture manager note missing");
-  assert(fixtureHtml.includes("HR note: hr note text"), "fixture hr note missing");
+  assert(fixtureHtml.includes("Example Person"), "fixture employee missing");
+  assert(fixtureHtml.includes("(id 7)"), "fixture employee id missing");
+  assert(fixtureHtml.includes('data-type="sick"'), "fixture type missing");
+  assert(fixtureHtml.includes("2026-12-01 to 2026-12-02"), "fixture dates missing");
+  assert(fixtureHtml.includes('data-status="pending_manager"'), "fixture status missing");
+  assert(fixtureHtml.includes(">None<"), "fixture manager missing");
   assert(!fixtureHtml.includes("File a request"), "request list offers filing");
   assert(!fixtureHtml.includes("Approve"), "request list offers approval");
+
+  const detailHtml = renderToStaticMarkup(<LeaveRequestDetail request={fixture} />);
+  assert(detailHtml.includes("Example Person (id 7)"), "detail employee missing");
+  assert(detailHtml.includes("Manager note"), "detail manager note label missing");
+  assert(detailHtml.includes("manager note text"), "fixture manager note missing");
+  assert(detailHtml.includes("HR note"), "detail hr note label missing");
+  assert(detailHtml.includes("hr note text"), "fixture hr note missing");
+  assert(detailHtml.includes("None"), "detail null manager missing");
 
   const fileHtml = renderToStaticMarkup(
     <LeaveFileForm
@@ -256,14 +273,34 @@ async function main(): Promise<void> {
   );
   assert(leavePage.includes("LeaveRequestsScreen"), "leave page dropped the request screen");
   assert(
-    balancesPage.includes('redirect("/leave#balances")'),
-    "balances route does not redirect to /leave#balances",
+    balancesPage.includes('redirect("/leave?view=balances")'),
+    "balances route does not redirect to /leave?view=balances",
   );
   for (const piece of ["LeaveRequestList", "LeaveFileForm", "LeaveMoveForm", "LeaveBalanceList"]) {
     assert(screenSource.includes(piece), `leave page dropped ${piece}`);
   }
   assert(!screenSource.includes("Approve"), "leave screen offers approval outside the move choices");
-  assert(balanceListSource.includes('id="balances"'), "balances anchor is missing");
+  assert(screenSource.includes('id="balances"'), "balances anchor is missing");
+  assert(balanceListSource.includes("LeaveBalanceNote"), "balance note helper is missing");
+
+  const balanceTableHtml = renderToStaticMarkup(
+    <LeaveBalanceList
+      balances={[
+        {
+          employeeId: "7",
+          employeeName: "Example Person",
+          sickDays: "4.50",
+          casualDays: "6.00",
+          annualDays: "14.00",
+          paternityDays: "5.00",
+          probation: false,
+        },
+      ]}
+    />,
+  );
+  assert(balanceTableHtml.includes("Example Person"), "balance table missing employee");
+  assert(balanceTableHtml.includes("14.00"), "balance table missing annual days");
+  assert(!balanceTableHtml.includes("Save days"), "balance table embeds the edit form");
 
   const noteHtml = renderToStaticMarkup(<LeaveBalanceNote />);
   assert(
@@ -306,7 +343,10 @@ async function main(): Promise<void> {
 
   const listedBalances = await listLeaveBalances();
   const balanceOracle = await query<{ n: number }>(
-    "select count(*)::int as n from leave_balances",
+    `select count(*)::int as n
+     from leave_balances b
+     join employees e on e.id = b.employee_id
+     where e.deleted_at is null`,
   );
   assert(
     listedBalances.length === Number(balanceOracle.rows[0]?.n ?? 0),

@@ -1,3 +1,3 @@
 Leave lane.
 
-`/leave` shows the request list, the file form, the move form, and the balances. `/leave/balances` redirects to `/leave#balances`. `leaveFileNav` and `leaveMoveNav` point at the file and move sections on `/leave`. Filing still starts at `pending_manager`. Approve is only the HR step. A rejection needs a typed reason. Filing and moves do not send email or Slack.
+`/leave` is a People-style split: Requests and Balances tabs, tables on the left, file/move/edit in the right pane. `/leave/balances` redirects to `/leave?view=balances`. Filing still starts at `pending_manager`. Approve is only the HR step. A rejection needs a typed reason. Filing and moves do not send email or Slack.

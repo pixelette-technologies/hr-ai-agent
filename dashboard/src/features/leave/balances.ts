@@ -173,6 +173,7 @@ export async function listLeaveBalances(): Promise<LeaveBalance[]> {
        b.probation
      from leave_balances b
      join employees e on e.id = b.employee_id
+     where e.deleted_at is null
      order by e.full_name, b.employee_id`,
   );
   return result.rows.map((row) => ({

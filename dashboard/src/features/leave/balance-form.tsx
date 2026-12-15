@@ -51,7 +51,7 @@ export function LeaveBalanceForm({
           />
         </label>
         <FormMessage state={probationState} />
-        <button disabled={pending} type="submit">
+        <button className="btn" disabled={pending} type="submit">
           Save probation
         </button>
       </form>
@@ -106,7 +106,7 @@ export function LeaveBalanceForm({
           />
         </label>
         <FormMessage state={daysState} />
-        <button disabled={pending} type="submit">
+        <button className="btn-primary" disabled={pending} type="submit">
           Save days
         </button>
       </form>
