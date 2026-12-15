@@ -77,6 +77,7 @@ function assertPresentation(): void {
   assert(pageSource.includes("Add employee"), "Add employee is not visible");
   assert(pageSource.includes("Mark left"), "Mark left is not visible");
   assert(pageSource.includes("Soft-delete"), "Soft-delete is not visible");
+  assert(pageSource.includes("people-split"), "People is not a split list and detail");
   assert(!pageSource.includes("U0BE15JE5L5"), "the connector Slack id is in the directory page");
 
   const listSource = readFileSync(new URL("list-view.tsx", import.meta.url), "utf8");
@@ -243,24 +244,24 @@ function assertUnchanged(before: DirectoryPerson, after: DirectoryPerson | undef
   }
 }
 
-function articleHtml(html: string, name: string): string {
+function rowHtml(html: string, name: string): string {
   const start = html.indexOf(`data-name="${name}"`);
   assert(start >= 0, `${name} was not visible`);
-  const open = html.lastIndexOf("<article", start);
-  const next = html.indexOf("<article", start + 1);
+  const open = html.lastIndexOf("<tr", start);
+  const next = html.indexOf("<tr", start + 1);
   return html.slice(open, next === -1 ? undefined : next);
 }
 
 function assertEmptyEmployment(html: string, name: string): void {
-  const block = articleHtml(html, name);
+  const block = rowHtml(html, name);
   assert(block.includes('data-start-date=""'), `${name} start date was not empty`);
   assert(block.includes('data-manager=""'), `${name} manager was not empty`);
   assert(block.includes('data-role="EMPLOYEE"'), `${name} role was not EMPLOYEE`);
   assert(block.includes('data-status="active"'), `${name} status was not active`);
-  assert(block.includes("Work email"), `${name} is missing work email`);
-  assert(block.includes("Slack user id"), `${name} is missing Slack user id`);
-  assert(block.includes("Start date"), `${name} is missing start date`);
-  assert(block.includes("Status"), `${name} is missing status`);
+  assert(html.includes("Work email"), `${name} is missing work email`);
+  assert(html.includes("Slack user id"), `${name} is missing Slack user id`);
+  assert(html.includes("Start date"), `${name} is missing start date`);
+  assert(html.includes("Status"), `${name} is missing status`);
   assert(!block.includes("U0BE15JE5L5"), "the connector Slack id is on a directory card");
 }
 

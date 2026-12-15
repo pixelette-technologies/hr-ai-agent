@@ -21,7 +21,7 @@ const actionRowStyle: CSSProperties = {
 export default async function DirectoryPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; saved?: string }>;
+  searchParams?: Promise<{ error?: string; saved?: string; person?: string; new?: string }>;
 }) {
   let actor: Awaited<ReturnType<typeof requireActor>> | null = null;
   try {
@@ -51,34 +51,80 @@ export default async function DirectoryPage({
   const error = params.error || "";
   const saved = params.saved === "1";
   const allowed = canChangeDirectory(actor);
+  const creating = params.new === "1";
+  const selectedId = creating ? null : (params.person ?? null);
+  const selected = selectedId ? (people.find((person) => person.id === selectedId) ?? null) : null;
 
   return (
-    <main>
-      <h2>People</h2>
-      <p className="muted">Working list. Left people stay here. Soft-delete only sets a timestamp.</p>
-      {error ? (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {saved ? <p className="ok">Saved.</p> : null}
-      {allowed ? (
-        <section className="card">
-          <CreateForm people={people} />
+    <main className="people-page">
+      <div className="people-head">
+        <h2>People</h2>
+        <p className="muted">Working list. Left people stay here. Soft-delete only sets a timestamp.</p>
+        {error ? (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {saved ? <p className="ok">Saved.</p> : null}
+      </div>
+      <div className="people-split">
+        <section aria-label="People list" className="people-pane">
+          <div className="people-pane-toolbar">
+            <h3 className="people-pane-title">Directory</h3>
+            {allowed ? (
+              <a className="btn" href="/directory?new=1">
+                Add employee
+              </a>
+            ) : null}
+          </div>
+          <DirectoryList people={people} selectedId={selectedId} />
         </section>
-      ) : null}
-      <DirectoryList
-        people={people}
-        renderActions={allowed ? (person) => <EmployeeEditor people={people} person={person} /> : undefined}
-      />
+        <section aria-label="Person detail" className="people-pane">
+          <PersonPane allowed={allowed} creating={creating} people={people} selected={selected} />
+        </section>
+      </div>
     </main>
   );
+}
+
+function PersonPane({
+  creating,
+  people,
+  selected,
+  allowed,
+}: {
+  creating: boolean;
+  people: readonly DirectoryPerson[];
+  selected: DirectoryPerson | null;
+  allowed: boolean;
+}) {
+  if (creating) {
+    if (!allowed) {
+      return <p className="muted people-empty">This account cannot add employees.</p>;
+    }
+    return <CreateForm people={people} />;
+  }
+
+  if (!selected) {
+    return <p className="muted people-empty">Select a person to view or edit.</p>;
+  }
+
+  if (!allowed) {
+    return (
+      <>
+        <h3 className="people-pane-title">{selected.fullName}</h3>
+        <PersonFieldsRead person={selected} />
+      </>
+    );
+  }
+
+  return <EmployeeEditor people={people} person={selected} />;
 }
 
 function CreateForm({ people }: { people: readonly DirectoryPerson[] }) {
   return (
     <form action={createEmployeeAction} autoComplete="off" className="stack">
-      <h3 style={{ margin: 0 }}>Add employee</h3>
+      <h3 className="people-pane-title">Add employee</h3>
       <PersonFields people={people} person={null} />
       <button className="btn-primary" type="submit">
         Add employee
@@ -97,6 +143,7 @@ function EmployeeEditor({
   return (
     <>
       <form action={updateEmployeeAction} autoComplete="off" className="stack">
+        <h3 className="people-pane-title">{person.fullName}</h3>
         <input name="id" type="hidden" value={person.id} />
         <PersonFields people={people} person={person} />
         <button className="btn-primary" type="submit">
@@ -166,7 +213,11 @@ function PersonFields({
       </label>
       <label>
         Manager
-        <ManagerSelect people={people} selectedId={person?.managerId ?? null} selectedName={person?.managerName ?? null} />
+        <ManagerSelect
+          people={people}
+          selectedId={person?.managerId ?? null}
+          selectedName={person?.managerName ?? null}
+        />
       </label>
       <label>
         Start date
@@ -183,6 +234,25 @@ function PersonFields({
         </select>
       </label>
     </>
+  );
+}
+
+function PersonFieldsRead({ person }: { person: DirectoryPerson }) {
+  return (
+    <dl className="people-read">
+      <dt className="muted">Work email</dt>
+      <dd>{person.workEmail ?? ""}</dd>
+      <dt className="muted">Slack user id</dt>
+      <dd>{person.slackUserId ?? ""}</dd>
+      <dt className="muted">Role</dt>
+      <dd>{person.role}</dd>
+      <dt className="muted">Manager</dt>
+      <dd>{person.managerName ?? ""}</dd>
+      <dt className="muted">Start date</dt>
+      <dd>{person.startDate ?? ""}</dd>
+      <dt className="muted">Status</dt>
+      <dd>{person.status}</dd>
+    </dl>
   );
 }
 

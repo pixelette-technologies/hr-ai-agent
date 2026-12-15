@@ -1,20 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { DirectoryPerson } from "./query";
-
-const fieldsStyle: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "9rem 1fr",
-  gap: "0.2rem 0.75rem",
-  margin: 0,
-};
-
-const nameStyle: CSSProperties = {
-  fontSize: "1.15rem",
-  fontWeight: 500,
-  margin: "0 0 0.75rem",
-};
-
-const valueStyle: CSSProperties = { margin: 0 };
+import type { DirectoryPerson } from "./model";
 
 const chipStyle: CSSProperties = {
   display: "inline-flex",
@@ -27,45 +12,82 @@ const chipStyle: CSSProperties = {
   color: "var(--fill-ink)",
 };
 
+function cell(value: string | null | undefined): string {
+  const text = value?.trim() ?? "";
+  return text || "—";
+}
+
 export function DirectoryList({
   people,
+  selectedId = null,
   renderActions,
 }: {
   people: readonly DirectoryPerson[];
+  selectedId?: string | null;
   renderActions?: (person: DirectoryPerson) => ReactNode;
 }) {
-  return people.map((person) => (
-    <article
-      className="card"
-      data-email={person.workEmail ?? ""}
-      data-manager={person.managerName ?? ""}
-      data-name={person.fullName}
-      data-role={person.role}
-      data-slack={person.slackUserId ?? ""}
-      data-start-date={person.startDate ?? ""}
-      data-status={person.status}
-      key={person.id}
-    >
-      <h3 style={nameStyle}>
-        <a href={`/directory/${person.id}`}>{person.fullName}</a>
-      </h3>
-      <dl style={fieldsStyle}>
-        <dt className="muted">Work email</dt>
-        <dd style={valueStyle}>{person.workEmail ?? ""}</dd>
-        <dt className="muted">Slack user id</dt>
-        <dd style={valueStyle}>{person.slackUserId ?? ""}</dd>
-        <dt className="muted">Role</dt>
-        <dd style={valueStyle}>{person.role}</dd>
-        <dt className="muted">Manager</dt>
-        <dd style={valueStyle}>{person.managerName ?? ""}</dd>
-        <dt className="muted">Start date</dt>
-        <dd style={valueStyle}>{person.startDate ?? ""}</dd>
-        <dt className="muted">Status</dt>
-        <dd style={valueStyle}>
-          <span style={chipStyle}>{person.status}</span>
-        </dd>
-      </dl>
-      {renderActions ? renderActions(person) : null}
-    </article>
-  ));
+  return (
+    <div className="table-scroll people-table-wrap">
+      <table className="people-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Work email</th>
+            <th>Slack user id</th>
+            <th>Role</th>
+            <th>Manager</th>
+            <th>Start date</th>
+            <th>Status</th>
+            {renderActions ? <th>Actions</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {people.map((person) => {
+            const selected = selectedId === person.id;
+            return (
+              <tr
+                className={selected ? "people-row people-row--selected" : "people-row"}
+                data-email={person.workEmail ?? ""}
+                data-manager={person.managerName ?? ""}
+                data-name={person.fullName}
+                data-role={person.role}
+                data-slack={person.slackUserId ?? ""}
+                data-start-date={person.startDate ?? ""}
+                data-status={person.status}
+                key={person.id}
+              >
+                <td>
+                  <a className="people-row-link" href={`/directory?person=${person.id}`}>
+                    {person.fullName}
+                  </a>
+                  <a className="people-row-record" href={`/directory/${person.id}`}>
+                    Record
+                  </a>
+                </td>
+                <td>
+                  <span className={person.workEmail ? undefined : "muted"}>{cell(person.workEmail)}</span>
+                </td>
+                <td>
+                  <span className={person.slackUserId ? "people-mono" : "muted"}>{cell(person.slackUserId)}</span>
+                </td>
+                <td>{person.role}</td>
+                <td>
+                  <span className={person.managerName ? undefined : "muted"}>{cell(person.managerName)}</span>
+                </td>
+                <td>
+                  <span className={person.startDate ? undefined : "muted"}>{cell(person.startDate)}</span>
+                </td>
+                <td>
+                  <span style={chipStyle}>{person.status}</span>
+                </td>
+                {renderActions ? (
+                  <td className="people-row-actions">{renderActions(person)}</td>
+                ) : null}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 }

@@ -11,7 +11,7 @@ import {
   DIRECTORY_ROLES,
   DIRECTORY_STATUSES,
   type DirectoryPerson,
-} from "@/features/directory/query";
+} from "@/features/directory/model";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
