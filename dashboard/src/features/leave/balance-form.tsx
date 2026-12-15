@@ -58,13 +58,13 @@ export function LeaveBalanceForm({
       <form action={saveDays} className="stack" id={`leave-days-form-${balance.employeeId}`}>
         <input name="employeeId" type="hidden" value={balance.employeeId} />
         <label>
-          Sick days
+          Annual days
           <input
             autoComplete="off"
-            defaultValue={balance.sickDays}
+            defaultValue={balance.annualDays}
             disabled={pending}
             inputMode="decimal"
-            name="sickDays"
+            name="annualDays"
             required
             spellCheck={false}
           />
@@ -77,6 +77,30 @@ export function LeaveBalanceForm({
             disabled={pending}
             inputMode="decimal"
             name="casualDays"
+            required
+            spellCheck={false}
+          />
+        </label>
+        <label>
+          Sick / medical days
+          <input
+            autoComplete="off"
+            defaultValue={balance.sickDays}
+            disabled={pending}
+            inputMode="decimal"
+            name="sickDays"
+            required
+            spellCheck={false}
+          />
+        </label>
+        <label>
+          Paternity days
+          <input
+            autoComplete="off"
+            defaultValue={balance.paternityDays}
+            disabled={pending}
+            inputMode="decimal"
+            name="paternityDays"
             required
             spellCheck={false}
           />

@@ -136,6 +136,12 @@ export async function createEmployee(actor: Actor, input: DirectoryInput): Promi
     if (!id) {
       throw new DirectoryWriteError("The directory could not be saved.");
     }
+    await query(
+      `insert into leave_balances (
+         employee_id, sick_days, casual_days, annual_days, paternity_days, probation, balance_year
+       ) values ($1::bigint, 8, 10, 14, 5, false, extract(year from timezone('Asia/Karachi', now()))::int)`,
+      [id],
+    );
     await insertAudit(writer.id, "write", "employees", id, "created");
     return id;
   });

@@ -73,6 +73,8 @@ export async function saveLeaveDaysAction(
       employeeId: String(formData.get("employeeId") ?? ""),
       sickDays: String(formData.get("sickDays") ?? ""),
       casualDays: String(formData.get("casualDays") ?? ""),
+      annualDays: String(formData.get("annualDays") ?? ""),
+      paternityDays: String(formData.get("paternityDays") ?? ""),
     });
     refresh();
     return { ok: true };

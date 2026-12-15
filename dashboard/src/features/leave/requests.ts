@@ -1,6 +1,6 @@
 import { query } from "../../shell/db";
 
-export const LEAVE_TYPES = ["sick", "casual", "emergency", "other"] as const;
+export const LEAVE_TYPES = ["sick", "casual", "emergency", "other", "annual", "paternity"] as const;
 const LEAVE_STATUSES = [
   "pending_manager",
   "pending_hr",

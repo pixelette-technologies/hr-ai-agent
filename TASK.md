@@ -203,6 +203,14 @@ Start only after S6 is `done`. Give each agent its lane and this file. Tell it n
 - Work: show and edit `sick_days`, `casual_days`, and `probation` for a person. Saving `probation` does not change the day counts. The screen does not call the numbers confirmed policy. Allow the edit only when decision 1 named that actor for leave-balance edits. Reject every other actor on the server.
 - Done when: a probation toggle leaves sick and casual days at the values they had before the save. An actor the human did not name is rejected.
 
+#### L6. Leave policy balances and yearly reset
+
+- Status: `done`
+- Depends on: L2, L3, L4
+- Owns: `dashboard/src/features/leave/`, directory create seed in `dashboard/src/features/directory/writes.ts`, migration `009_leave_balances_policy`
+- Work: add `annual_days` (14) and `paternity_days` (5) plus `balance_year`; widen leave types with `annual` and `paternity`; dashboard edits all four day counts; seed balance on directory create; deduct weekdays on approve for sick/casual/annual/paternity; Neon `reset_leave_balances_for_year`; document cloud job **HR leave balance year reset** (`0 19 31 12 *` UTC).
+- Done when: leave check passes; reset is idempotent; docs list the job.
+
 #### L3. File a request
 
 - Status: `done`

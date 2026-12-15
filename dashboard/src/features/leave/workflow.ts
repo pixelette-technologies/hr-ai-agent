@@ -72,6 +72,10 @@ type RequestLock = {
   id: string;
   status: string;
   manager_id: string | null;
+  employee_id: string;
+  leave_type: string;
+  starts_on: string;
+  ends_on: string;
 };
 
 type MovedRow = {
@@ -80,6 +84,40 @@ type MovedRow = {
   manager_note: string | null;
   hr_note: string | null;
 };
+
+type BalanceColumn = "sick_days" | "casual_days" | "annual_days" | "paternity_days";
+
+const BALANCE_COLUMNS: Partial<Record<LeaveType, BalanceColumn>> = {
+  sick: "sick_days",
+  casual: "casual_days",
+  annual: "annual_days",
+  paternity: "paternity_days",
+};
+
+/** Inclusive Mon–Fri count between YYYY-MM-DD dates (UTC calendar days). */
+export function weekdayCount(startsOn: string, endsOn: string): number {
+  const start = parseUtcDate(startsOn);
+  const end = parseUtcDate(endsOn);
+  let count = 0;
+  for (let time = start.getTime(); time <= end.getTime(); time += 86_400_000) {
+    const day = new Date(time).getUTCDay();
+    if (day !== 0 && day !== 6) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function parseUtcDate(value: string): Date {
+  const match = DATE.exec(value);
+  if (!match) {
+    throw new LeaveRequestInputError("Dates must be YYYY-MM-DD");
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return new Date(Date.UTC(year, month - 1, day));
+}
 
 export function isLeaveOfficer(actor: Actor): boolean {
   return (
@@ -295,12 +333,68 @@ export async function fileLeaveRequest(actor: Actor, input: FileLeaveInput): Pro
   return withTransaction(() => applyFileLeave(actor, input));
 }
 
+async function deductLeaveBalance(
+  actor: Actor,
+  request: RequestLock,
+): Promise<void> {
+  const type = parseLeaveType(request.leave_type);
+  const column = BALANCE_COLUMNS[type];
+  if (!column) {
+    return;
+  }
+  const days = weekdayCount(request.starts_on, request.ends_on);
+  if (days <= 0) {
+    throw new LeaveRequestInputError("Approved leave must cover at least one working day");
+  }
+  const locked = await query<{ remaining: string }>(
+    `select ${column}::text as remaining
+     from leave_balances
+     where employee_id = $1::bigint
+     for update`,
+    [request.employee_id],
+  );
+  const balance = locked.rows[0];
+  if (locked.rowCount !== 1 || !balance) {
+    throw new LeaveRequestInputError("This person has no leave balance");
+  }
+  if (Number(balance.remaining) < days) {
+    throw new LeaveRequestInputError(
+      `Not enough ${type} leave (need ${days}, have ${balance.remaining})`,
+    );
+  }
+  const updated = await query<{ remaining: string }>(
+    `update leave_balances
+     set ${column} = ${column} - $2::numeric, updated_at = now()
+     where employee_id = $1::bigint
+     returning ${column}::text as remaining`,
+    [request.employee_id, days],
+  );
+  const after = updated.rows[0];
+  if (updated.rowCount !== 1 || !after) {
+    throw new LeaveRequestInputError("This person has no leave balance");
+  }
+  await insertAudit(
+    actor.id,
+    "write",
+    "leave_balances",
+    request.employee_id,
+    `approved leave_requests ${request.id}; ${column} -${days}; remaining=${after.remaining}`,
+  );
+}
+
 export async function applyMoveLeave(actor: Actor, input: MoveLeaveInput): Promise<MovedLeaveRequest> {
   const requestId = parseId(input.requestId, "Request id");
   const move = parseMove(input.move);
   const note = parseNote(input.note);
   const locked = await query<RequestLock>(
-    `select id::text as id, status, manager_id::text as manager_id
+    `select
+       id::text as id,
+       status,
+       manager_id::text as manager_id,
+       employee_id::text as employee_id,
+       leave_type,
+       starts_on::text as starts_on,
+       ends_on::text as ends_on
      from leave_requests
      where id = $1::bigint
      for update`,
@@ -328,6 +422,9 @@ export async function applyMoveLeave(actor: Actor, input: MoveLeaveInput): Promi
   }
   if (move === "send_to_hr" && status !== "pending_manager") {
     throw new LeaveRequestForbiddenError("This actor cannot move this leave request");
+  }
+  if (move === "approve") {
+    await deductLeaveBalance(actor, current);
   }
   const statusAfter = nextStatus(move);
   const writeManagerNote = status === "pending_manager";

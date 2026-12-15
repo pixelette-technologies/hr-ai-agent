@@ -5,7 +5,8 @@ import type { LeaveBalance } from "./balances";
 export function LeaveBalanceNote() {
   return (
     <p className="muted" id="leave-balance-note">
-      Stored sick days, casual days, and probation. Starting settings, not confirmed policy.
+      Stored annual, casual, sick/medical, and paternity days, plus probation. Starting settings, not
+      confirmed policy.
     </p>
   );
 }
@@ -26,7 +27,8 @@ export function LeaveBalanceList({ balances }: { balances: LeaveBalance[] }) {
                   {balance.employeeName} (id {balance.employeeId})
                 </h3>
                 <p>
-                  Stored sick days {balance.sickDays}, casual days {balance.casualDays}, probation{" "}
+                  Annual {balance.annualDays}, casual {balance.casualDays}, sick/medical{" "}
+                  {balance.sickDays}, paternity {balance.paternityDays}, probation{" "}
                   {balance.probation ? "yes" : "no"}.
                 </p>
                 <LeaveBalanceForm

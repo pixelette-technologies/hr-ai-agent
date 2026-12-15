@@ -22,7 +22,7 @@ A person answers these. The implementation does not pick for them.
 1. **Who signs in, and which role.** Answered. Two sign-in accounts, neither of which needs an `employees` row. `hr@pixelette.tech` is `HR`. `admin@pixelette.tech` is `ADMIN`. Both may change the directory, correct attendance, and edit leave balances. There is no public sign-up. Both accounts can reset a forgotten password. Ammar Hanif and Syed Bilal Rashid stay directory rows with role `EMPLOYEE` and do not get a dashboard login. Do not copy a sign-in role onto an employee row. Rana and Gulnaz are not signers. Do not store Slack user `U0BE15JE5L5` on Ammar's row. `employees.role` still allows only `ADMIN`, `HR`, `CEO`, `MANAGER`, `EMPLOYEE`.
 2. **App framework and sign-in provider.** Answered. Next.js, with email and password through Auth.js. No public sign-up. Forgot password for `hr@pixelette.tech` and `admin@pixelette.tech`. Vercel will deploy Root Directory `dashboard`. The app talks to Neon and does not load the SQL files at deploy.
 3. **Export format.** Answered. CSV that opens in Excel. The person picks a start date and an end date, and the file contains each day in that range. One export writes one `audit_log` row with action `export` and does not change attendance rows. Call `readAttendanceRegister` once per day. Do not edit the attendance folder and do not add a second query.
-4. **Leave numbers.** Sick 8 and casual 10 are the column defaults. The comment's probation starting point is sick 2 and casual 1. The screen edits the stored values. Setting `probation` must not rewrite `sick_days` or `casual_days`. The screen does not mark the numbers as confirmed policy.
+4. **Leave numbers.** Answered (Pixelette policy). Defaults: annual 14, casual 10, sick/medical 8, paternity 5 working days (“one week”), plus a probation flag. Migration `009_leave_balances_policy`. The screen edits all four day counts; setting `probation` must not rewrite day counts. Jan 1 reset: casual/sick/paternity to defaults; annual = `14 + min(unused, 3)`. Festival/federal holidays are a separate system. Approving `sick`/`casual`/`annual`/`paternity` deducts weekday days from the matching balance; `emergency`/`other` do not. The screen does not mark the numbers as confirmed policy.
 5. **Medical-certificate rules.** Same-day prescription and conversion from sick to casual are not confirmed. The leave verifier recommends and escalates. A person sets the status.
 6. **Encryption key.** Not chosen. Do not invent one. The secrets screen waits on this decision. The rest of the dashboard does not.
 7. **Retention.** No numeric retention period is recorded for attendance or medical certificates. Do not build a deletion job.
@@ -62,9 +62,9 @@ A person can resolve `Pending HR Review` and can correct a current row. The writ
 
 ### 5. Leave
 
-List requests. Types: `sick`, `casual`, `emergency`, `other`. Creating a request waits on decision 9. Moving it waits on decision 10. The written path, once those answers exist, is manager then HR. Each step can store its note. The inbox procedure keeps drafting emails and does not approve, and it does not insert the row.
+List requests. Types: `sick`, `casual`, `emergency`, `other`, `annual`, `paternity`. Creating a request waits on decision 9. Moving it waits on decision 10. The written path, once those answers exist, is manager then HR. Each step can store its note. Approving a balance-backed type deducts weekdays from `leave_balances`. The inbox procedure keeps drafting emails and does not approve, and it does not insert the row.
 
-Show leave balances and let an authorized person edit sick days, casual days, and the probation flag. Saving the flag leaves the day counts unchanged.
+Show leave balances and let an authorized person edit annual, casual, sick/medical, and paternity days, plus the probation flag. Saving the flag leaves the day counts unchanged.
 
 ### 6. Contracts
 
@@ -107,7 +107,7 @@ Attendance shows the same register: check-in, check-out, net hours, source, note
 
 A person opens from People or from a register row. Recent history is that employee's stored attendance rows, newest first, at most 14 dates. Days with no row are not filled in. The page shows source, note, and breaks, and the existing correction: one transaction, a new `attendance_corrections` row, the current row updated, an audit `write`. Notes stay ASCII. A repeated break is not inserted. The same page edits the directory fields that exist now, including Slack user id, `left`, and soft-delete. Create stays on People. Soft-delete still only sets `deleted_at`.
 
-Leave requests, file, and moves use the current server actions. Filing still starts at `pending_manager` and does not approve. Approve, reject, and cancel follow decision 10. A rejection still needs a typed reason. When `manager_id` is set, the manager step is not offered to these two accounts. Balances stay two saves. The server rejects sick days, casual days, and probation in one write. The screen does not call the numbers policy.
+Leave requests, file, and moves use the current server actions. Filing still starts at `pending_manager` and does not approve. Approve, reject, and cancel follow decision 10. A rejection still needs a typed reason. When `manager_id` is set, the manager step is not offered to these two accounts. Balances stay two saves. The server rejects day counts and probation in one write. The screen does not call the numbers policy.
 
 Contracts and audit keep the same fields and status rules, including `closed_at`. Audit stays read-only. Actions on these screens still append audit rows. Nothing deletes audit or correction rows.
 
@@ -142,6 +142,8 @@ These run without the laptop. Schedules are Cursor Automations crons in **UTC** 
 5. **10 Dec 2026 exception.** Syed Bilal Rashid (`U09CK74P961`) check-in stays 13:00 Asia/Karachi. Zoom events at or before 16:29 Pakistan time that day were tests and are ignored for check-in, checkout, and breaks.
 
 There is **no** every-15-minute writer. Once these jobs are armed, the session stops writing attendance and stops sending this report. The file-before-the-flag check still applies before any later pass marks someone absent. The Chrome fallback cannot run in a cloud job. If that check cannot run, the status is `Pending HR Review`, not an absence.
+
+6. **HR leave balance year reset.** Cron UTC `0 19 31 12 *` → **00:00 Asia/Karachi on 1 January**. Neon only. Calls `reset_leave_balances_for_year(<Asia/Karachi year at run time>)` (migration `009`). Idempotent via `balance_year`. No Slack. No Pix Vault.
 
 Other cloud jobs (inbox hour, CEO DM watch, leave check, digest) are also armed; their schedules are not in git. Adnan invoice watcher, screening/doc QA channel trigger, renewals, and DocuSign stay off until asked.
 

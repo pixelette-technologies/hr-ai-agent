@@ -31,6 +31,8 @@ export type LeaveBalance = {
   employeeName: string;
   sickDays: string;
   casualDays: string;
+  annualDays: string;
+  paternityDays: string;
   probation: boolean;
 };
 
@@ -38,6 +40,8 @@ export type StoredLeaveBalance = {
   employeeId: string;
   sickDays: string;
   casualDays: string;
+  annualDays: string;
+  paternityDays: string;
   probation: boolean;
 };
 
@@ -46,6 +50,8 @@ export type LeaveBalanceWrite = {
   probation?: boolean;
   sickDays?: string;
   casualDays?: string;
+  annualDays?: string;
+  paternityDays?: string;
 };
 
 export type SaveLeaveBalanceState = { ok: true } | { ok: false; message: string };
@@ -55,6 +61,8 @@ type BalanceListRow = {
   employee_name: string;
   sick_days: string;
   casual_days: string;
+  annual_days: string;
+  paternity_days: string;
   probation: boolean;
 };
 
@@ -62,12 +70,21 @@ type StoredRow = {
   employee_id: string;
   sick_days: string;
   casual_days: string;
+  annual_days: string;
+  paternity_days: string;
   probation: boolean;
 };
 
 type ParsedWrite =
   | { kind: "probation"; employeeId: string; probation: boolean }
-  | { kind: "days"; employeeId: string; sickDays: string; casualDays: string };
+  | {
+      kind: "days";
+      employeeId: string;
+      sickDays: string;
+      casualDays: string;
+      annualDays: string;
+      paternityDays: string;
+    };
 
 function parseEmployeeId(value: string): string {
   const trimmed = value.trim();
@@ -89,8 +106,11 @@ function classify(input: LeaveBalanceWrite): ParsedWrite {
   const employeeId = parseEmployeeId(input.employeeId);
   const hasSick = input.sickDays !== undefined;
   const hasCasual = input.casualDays !== undefined;
+  const hasAnnual = input.annualDays !== undefined;
+  const hasPaternity = input.paternityDays !== undefined;
+  const hasDays = hasSick || hasCasual || hasAnnual || hasPaternity;
   const hasProbation = input.probation !== undefined;
-  if (hasProbation && (hasSick || hasCasual)) {
+  if (hasProbation && hasDays) {
     throw new LeaveBalanceInputError("Save days and probation separately");
   }
   if (hasProbation) {
@@ -99,14 +119,18 @@ function classify(input: LeaveBalanceWrite): ParsedWrite {
     }
     return { kind: "probation", employeeId, probation: input.probation };
   }
-  if (!hasSick || !hasCasual) {
-    throw new LeaveBalanceInputError("Set both sick days and casual days");
+  if (!hasSick || !hasCasual || !hasAnnual || !hasPaternity) {
+    throw new LeaveBalanceInputError(
+      "Set sick days, casual days, annual days, and paternity days",
+    );
   }
   return {
     kind: "days",
     employeeId,
     sickDays: parseDays(input.sickDays ?? "", "Sick days"),
     casualDays: parseDays(input.casualDays ?? "", "Casual days"),
+    annualDays: parseDays(input.annualDays ?? "", "Annual days"),
+    paternityDays: parseDays(input.paternityDays ?? "", "Paternity days"),
   };
 }
 
@@ -115,15 +139,26 @@ function mapStored(row: StoredRow): StoredLeaveBalance {
     employeeId: row.employee_id,
     sickDays: row.sick_days,
     casualDays: row.casual_days,
+    annualDays: row.annual_days,
+    paternityDays: row.paternity_days,
     probation: row.probation,
   };
 }
 
 function auditDetail(parsed: ParsedWrite, stored: StoredLeaveBalance): string {
   if (parsed.kind === "probation") {
-    return `probation=${stored.probation ? "true" : "false"}; sick_days=${stored.sickDays}; casual_days=${stored.casualDays}; day counts unchanged`;
+    return (
+      `probation=${stored.probation ? "true" : "false"}; ` +
+      `sick_days=${stored.sickDays}; casual_days=${stored.casualDays}; ` +
+      `annual_days=${stored.annualDays}; paternity_days=${stored.paternityDays}; ` +
+      `day counts unchanged`
+    );
   }
-  return `sick_days=${stored.sickDays}; casual_days=${stored.casualDays}; probation unchanged`;
+  return (
+    `sick_days=${stored.sickDays}; casual_days=${stored.casualDays}; ` +
+    `annual_days=${stored.annualDays}; paternity_days=${stored.paternityDays}; ` +
+    `probation unchanged`
+  );
 }
 
 export async function listLeaveBalances(): Promise<LeaveBalance[]> {
@@ -133,6 +168,8 @@ export async function listLeaveBalances(): Promise<LeaveBalance[]> {
        e.full_name as employee_name,
        b.sick_days::text as sick_days,
        b.casual_days::text as casual_days,
+       b.annual_days::text as annual_days,
+       b.paternity_days::text as paternity_days,
        b.probation
      from leave_balances b
      join employees e on e.id = b.employee_id
@@ -143,11 +180,13 @@ export async function listLeaveBalances(): Promise<LeaveBalance[]> {
     employeeName: row.employee_name,
     sickDays: row.sick_days,
     casualDays: row.casual_days,
+    annualDays: row.annual_days,
+    paternityDays: row.paternity_days,
     probation: row.probation,
   }));
 }
 
-// Probation is its own column. Saving it must not rewrite sick_days or casual_days.
+// Probation is its own column. Saving it must not rewrite day counts.
 export async function applyLeaveBalance(
   actor: Actor,
   input: LeaveBalanceWrite,
@@ -166,19 +205,33 @@ export async function applyLeaveBalance(
              employee_id::text as employee_id,
              sick_days::text as sick_days,
              casual_days::text as casual_days,
+             annual_days::text as annual_days,
+             paternity_days::text as paternity_days,
              probation`,
           [parsed.employeeId, parsed.probation],
         )
       : await query<StoredRow>(
           `update leave_balances
-           set sick_days = $2::numeric, casual_days = $3::numeric, updated_at = now()
+           set sick_days = $2::numeric,
+               casual_days = $3::numeric,
+               annual_days = $4::numeric,
+               paternity_days = $5::numeric,
+               updated_at = now()
            where employee_id = $1::bigint
            returning
              employee_id::text as employee_id,
              sick_days::text as sick_days,
              casual_days::text as casual_days,
+             annual_days::text as annual_days,
+             paternity_days::text as paternity_days,
              probation`,
-          [parsed.employeeId, parsed.sickDays, parsed.casualDays],
+          [
+            parsed.employeeId,
+            parsed.sickDays,
+            parsed.casualDays,
+            parsed.annualDays,
+            parsed.paternityDays,
+          ],
         );
   const row = updated.rows[0];
   if (updated.rowCount !== 1 || !row) {

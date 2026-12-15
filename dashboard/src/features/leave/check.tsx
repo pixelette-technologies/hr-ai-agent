@@ -55,6 +55,8 @@ function loadEnvFile(): void {
 type BalanceSnapshot = {
   sick_days: string;
   casual_days: string;
+  annual_days: string;
+  paternity_days: string;
   probation: boolean;
 } | null;
 
@@ -62,9 +64,16 @@ async function balanceSnapshot(employeeId: string): Promise<BalanceSnapshot> {
   const result = await query<{
     sick_days: string;
     casual_days: string;
+    annual_days: string;
+    paternity_days: string;
     probation: boolean;
   }>(
-    `select sick_days::text as sick_days, casual_days::text as casual_days, probation
+    `select
+       sick_days::text as sick_days,
+       casual_days::text as casual_days,
+       annual_days::text as annual_days,
+       paternity_days::text as paternity_days,
+       probation
      from leave_balances
      where employee_id = $1::bigint`,
     [employeeId],
@@ -272,6 +281,8 @@ async function main(): Promise<void> {
         employeeName: "Example Person",
         sickDays: "4.50",
         casualDays: "6.00",
+        annualDays: "14.00",
+        paternityDays: "5.00",
         probation: true,
       }}
       daysAction={async () => ({ ok: true })}
@@ -285,8 +296,12 @@ async function main(): Promise<void> {
   assert(probationForm.includes("Save probation"), "probation toggle missing");
   assert(!probationForm.includes("sickDays"), "probation save also posts sick days");
   assert(!probationForm.includes("casualDays"), "probation save also posts casual days");
+  assert(!probationForm.includes("annualDays"), "probation save also posts annual days");
+  assert(!probationForm.includes("paternityDays"), "probation save also posts paternity days");
   assert(daysForm.includes("4.50"), "stored sick days missing");
   assert(daysForm.includes("6.00"), "stored casual days missing");
+  assert(daysForm.includes("14.00"), "stored annual days missing");
+  assert(daysForm.includes("5.00"), "stored paternity days missing");
   assert(!daysForm.includes('name="probation"'), "days save also posts probation");
 
   const listedBalances = await listLeaveBalances();
@@ -316,7 +331,13 @@ async function main(): Promise<void> {
 
   let invalid = false;
   try {
-    await saveLeaveBalance(hr, { employeeId, sickDays: "nope", casualDays: "1" });
+    await saveLeaveBalance(hr, {
+      employeeId,
+      sickDays: "nope",
+      casualDays: "1",
+      annualDays: "14",
+      paternityDays: "5",
+    });
   } catch (error) {
     invalid = error instanceof LeaveBalanceInputError;
   }
@@ -333,11 +354,15 @@ async function main(): Promise<void> {
   try {
     await withTransaction(async () => {
       await query(
-        `insert into leave_balances (employee_id, sick_days, casual_days, probation)
-         values ($1::bigint, 4.50, 6.00, false)
+        `insert into leave_balances (
+           employee_id, sick_days, casual_days, annual_days, paternity_days, probation
+         )
+         values ($1::bigint, 4.50, 6.00, 14.00, 5.00, false)
          on conflict (employee_id) do update
          set sick_days = excluded.sick_days,
              casual_days = excluded.casual_days,
+             annual_days = excluded.annual_days,
+             paternity_days = excluded.paternity_days,
              probation = excluded.probation,
              updated_at = now()`,
         [employeeId],
@@ -356,11 +381,15 @@ async function main(): Promise<void> {
       const flags = await query<{
         sick_same: boolean;
         casual_same: boolean;
+        annual_same: boolean;
+        paternity_same: boolean;
         probation: boolean;
       }>(
         `select
            sick_days = 4.50::numeric as sick_same,
            casual_days = 6.00::numeric as casual_same,
+           annual_days = 14.00::numeric as annual_same,
+           paternity_days = 5.00::numeric as paternity_same,
            probation
          from leave_balances
          where employee_id = $1::bigint`,
@@ -369,20 +398,34 @@ async function main(): Promise<void> {
       const flag = flags.rows[0];
       assert(flag?.sick_same === true, "probation save changed sick days");
       assert(flag?.casual_same === true, "probation save changed casual days");
+      assert(flag?.annual_same === true, "probation save changed annual days");
+      assert(flag?.paternity_same === true, "probation save changed paternity days");
       assert(flag?.probation === true, "probation save did not store the flag");
       assert(Number(toggled.sickDays) === 4.5, "returned sick days changed");
       assert(Number(toggled.casualDays) === 6, "returned casual days changed");
+      assert(Number(toggled.annualDays) === 14, "returned annual days changed");
+      assert(Number(toggled.paternityDays) === 5, "returned paternity days changed");
       assert(toggled.probation === true, "returned probation flag was not saved");
       const daysSaved = await applyLeaveBalance(hr, {
         employeeId,
         sickDays: "5.25",
         casualDays: "7",
+        annualDays: "12",
+        paternityDays: "4",
       });
-      const afterDays = await query<{ probation: boolean; sick_same: boolean; casual_same: boolean }>(
+      const afterDays = await query<{
+        probation: boolean;
+        sick_same: boolean;
+        casual_same: boolean;
+        annual_same: boolean;
+        paternity_same: boolean;
+      }>(
         `select
            probation,
            sick_days = 5.25::numeric as sick_same,
-           casual_days = 7::numeric as casual_same
+           casual_days = 7::numeric as casual_same,
+           annual_days = 12::numeric as annual_same,
+           paternity_days = 4::numeric as paternity_same
          from leave_balances
          where employee_id = $1::bigint`,
         [employeeId],
@@ -390,6 +433,8 @@ async function main(): Promise<void> {
       assert(afterDays.rows[0]?.probation === true, "day save changed probation");
       assert(afterDays.rows[0]?.sick_same === true, "day save missed sick days");
       assert(afterDays.rows[0]?.casual_same === true, "day save missed casual days");
+      assert(afterDays.rows[0]?.annual_same === true, "day save missed annual days");
+      assert(afterDays.rows[0]?.paternity_same === true, "day save missed paternity days");
       assert(daysSaved.probation === true, "day save returned a different probation flag");
       assert((await countOf("audit_log")) === auditAtStart + 2, "balance saves skipped audit");
       throw new Error("rollback leave check");
@@ -506,6 +551,11 @@ async function main(): Promise<void> {
         }
         assert(rejected, "an employee approved leave");
       }
+      const sickBefore = await query<{ sick_days: string }>(
+        `select sick_days::text as sick_days from leave_balances where employee_id = $1::bigint`,
+        [employeeId],
+      );
+      assert(sickBefore.rows[0], "approve needs a leave balance row");
       const approved = await applyMoveLeave(hr, {
         requestId: filed.id,
         move: "approve",
@@ -514,6 +564,14 @@ async function main(): Promise<void> {
       assert(approved.status === "approved", "HR approval did not store approved");
       assert(approved.managerNote === "manager ok", "approval rewrote the manager note");
       assert(approved.hrNote === "hr ok", "HR note was not stored");
+      const sickAfter = await query<{ sick_days: string }>(
+        `select sick_days::text as sick_days from leave_balances where employee_id = $1::bigint`,
+        [employeeId],
+      );
+      assert(
+        Number(sickAfter.rows[0]?.sick_days) === Number(sickBefore.rows[0]?.sick_days) - 2,
+        "sick approve did not deduct two weekdays",
+      );
       let closed = false;
       try {
         await applyMoveLeave(hr, { requestId: filed.id, move: "cancel" });
