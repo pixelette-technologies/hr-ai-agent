@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { canChangeDirectory, MissingSessionError, requireActor } from "../../shell/actor";
 import {
   createEmployeeAction,
@@ -72,9 +73,9 @@ export default async function DirectoryPage({
           <div className="people-pane-toolbar">
             <h3 className="people-pane-title">Directory</h3>
             {allowed ? (
-              <a className="btn" href="/directory?new=1">
+              <Link className="btn" href="/directory?new=1">
                 Add employee
-              </a>
+              </Link>
             ) : null}
           </div>
           <DirectoryList people={people} selectedId={selectedId} />
