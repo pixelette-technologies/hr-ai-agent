@@ -1,6 +1,6 @@
 # HR Agent System
 
-The system of record is a dashboard that does not exist yet. The operator today is a session that follows the procedures in `skills/` and writes to Neon. This document is the design for both, and for the line where they meet.
+The system of record is the dashboard in `dashboard/`. Cloud attendance jobs write attendance and send the 22:20 day report without the laptop. Session skills remain the procedure reference; an armed session must not also write attendance or send that report. This document is the design for both, and for the line where they meet.
 
 The July 2026 assessment of the retired Next.js app is [AUDIT.md](AUDIT.md). That app is retired. Its schema is not in this repo. Do not build from it.
 
@@ -170,9 +170,9 @@ Recruitment, payroll, a compliance register, calendars, and notices are named fo
 
 ## Agent
 
-There is one session, not a multi-agent runtime. During attendance it plays three roles in order: the meeting monitor, then the leave verifier where both bases are silent, then the reporting role that assigns one status and writes the database. The monitor only monitors. The verifier only recommends. The reporting role finalizes. If a required step did not run, the status is `Pending HR Review`.
+There is one session model, not a multi-agent runtime. The attendance procedure still describes three roles in order: the meeting monitor, then the leave verifier where both bases are silent, then the reporting role. The monitor only monitors. The verifier only recommends. The reporting role finalizes. If a required step did not run, the status is `Pending HR Review`.
 
-Attendance write, day report, and checkout chase are cloud jobs and run without the laptop. Other watchers (inbox hour, CEO DM, leave check, digest) are also cloud-armed; Adnan invoice watcher and screening stay off or session-bound until asked. Session-only timers still die with the session.
+The **armed** attendance writer and 22:20 day-report sender are the cloud jobs (morning, evening, day report, checkout DM). A session must not also write attendance or send that report. `skills/hr-meeting-watch` still has stale lines (session write, session send, “no cloud schedule,” re-arm inbox/CEO); Phase 3 in PLAN and this section win until that skill is edited. Other watchers (inbox hour, CEO DM, leave check, digest) are also cloud-armed; Adnan invoice watcher and screening stay off or session-bound until asked.
 
 ### Procedures
 
@@ -205,7 +205,7 @@ Screen-sharing status is not recorded. The content of a shared screen is never c
 
 The leave verifier runs only when a person was on neither the meeting nor the channel. It looks for approved, sick, emergency, or other leave. A medical certificate is preferred by email, the same day. The verifier recommends. It does not set the final status. Same-day prescription and casual-conversion rules are not confirmed policy. Until they are, the session escalates.
 
-Cloud morning and evening jobs assign status and write rows (statement shapes in `db/attendance-writes.sql` and `apply_zoom_attendance` / `apply_channel_checkout`). A repeated insert of the same break is a duplicate. There is no delete to undo it. The session reporting role remains the procedure reference when a human runs the skill; it is not the armed day writer.
+Cloud morning and evening jobs assign status and write rows (statement shapes in `db/attendance-writes.sql` and `apply_zoom_attendance` / `apply_channel_checkout`). A repeated insert of the same break is a duplicate. There is no delete to undo it.
 
 ### Daily report
 
