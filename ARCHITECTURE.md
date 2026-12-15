@@ -166,7 +166,7 @@ There is no row-level security policy in the migration. The app enforces scope i
 
 ### What the dashboard does not contain
 
-Recruitment, payroll, a compliance register, calendars, and notices are named for later. This repo has no tables for them. Learning, benefits, and performance reviews are excluded from the first slice. Inbox triage, document QA, advisory screening, and the digest stay session procedures. They have no tables. Zoom watching and the Slack report stay outside the app.
+Recruitment, payroll, a compliance register, calendars, and notices are named for later. This repo has no tables for them. Learning, benefits, and performance reviews are excluded from the first slice. Document QA and advisory screening stay session or unarmed until a channel is chosen. Inbox hour, CEO DM, leave check, and digest are cloud-armed; they have no first-slice tables. Attendance write and the Slack day report are cloud jobs outside the dashboard app.
 
 ## Agent
 
@@ -195,7 +195,7 @@ The shift is 12:00–23:00 Asia/Karachi. The workday closes at 22:00. The net ta
 
 Two bases, in order: the channel, then Zoom. **Slack wins** over Zoom for check-in, breaks, and checkout. Cloud jobs (not a 15-minute loop): **morning attendance** at 13:05 and 13:15 (check-in; Slack then Zoom fallback); **leave check** at 13:20; **evening attendance** at 22:15 (breaks and checkout; Slack then Zoom fallback); **day report** at 22:20; **checkout DM** at 22:25. Cron expressions are UTC in Automations (`5,15 8`, `15 17`, `20 17`, `25 17`, weekdays `1-5`).
 
-Breaks come from `#remote-attendance`: `Break` / `Back` (any case), including `Back at HH:MM` and `Back N min/mint ago`. Zoom leave/rejoin is fallback only. On time is check-in at or before 13:05 Asia/Karachi every day, including Friday. Later is `Late`. `Early Departure` only once 22:00 has passed and checkout is before 22:00. When both late and early apply, status is `Early Departure` and the note says `late check-in`. A `#remote-attendance` checkout post updates the date named in the post. “Yesterday” is the previous Pakistan date. A post with no clock time is not stored. The stated time replaces a Zoom checkout. `apply_channel_checkout` writes a correction first, so a later Zoom pass leaves that row alone. A stated time before 22:00 is `Early Departure`. Checkout DM chases missing checkout and incomplete Slack breaks (`Break` without `Back`); it does not treat Zoom leave as a break.
+Breaks come from `#remote-attendance`: `Break` / `Back` (any case), including `Back at HH:MM` and `Back N mint/min/mins/minutes ago`. Zoom leave/rejoin is fallback only. Morning may call `apply_zoom_attendance` for Zoom-only check-in; that function can also insert Zoom breaks early — evening Slack still wins when Slack evidence exists. On time is check-in at or before 13:05 Asia/Karachi every day, including Friday. Later is `Late`. `Early Departure` only once 22:00 has passed and checkout is before 22:00. When both late and early apply, status is `Early Departure` and the note says `late check-in`. A `#remote-attendance` checkout post updates the date named in the post. “Yesterday” is the previous Pakistan date. A post with no clock time is not stored. The stated time replaces a Zoom checkout. `apply_channel_checkout` writes a correction first, so a later Zoom pass leaves that row alone. A stated time before 22:00 is `Early Departure`. Checkout DM chases missing checkout and incomplete Slack breaks (`Break` without `Back`); it does not treat Zoom leave as a break.
 
 Before any absence flag, the session checks that person's HR email for at least the last 14 days, their recent DMs, today's exceptions, and the vault. A broken Gmail connector is not a reason to skip the inbox. "Inbox unverified" is allowed only after every path has failed.
 
@@ -205,16 +205,16 @@ Screen-sharing status is not recorded. The content of a shared screen is never c
 
 The leave verifier runs only when a person was on neither the meeting nor the channel. It looks for approved, sick, emergency, or other leave. A medical certificate is preferred by email, the same day. The verifier recommends. It does not set the final status. Same-day prescription and casual-conversion rules are not confirmed policy. Until they are, the session escalates.
 
-The reporting role then assigns one status, upserts the row, inserts breaks that are not already stored, inserts a correction when there is one, and inserts the audit row, in one transaction. Statement shapes are `db/attendance-writes.sql`. A repeated insert of the same break is a duplicate. There is no delete to undo it.
+Cloud morning and evening jobs assign status and write rows (statement shapes in `db/attendance-writes.sql` and `apply_zoom_attendance` / `apply_channel_checkout`). A repeated insert of the same break is a duplicate. There is no delete to undo it. The session reporting role remains the procedure reference when a human runs the skill; it is not the armed day writer.
 
 ### Daily report
 
-After the writes, the session reads `attendance_day_summary` for the date and the count of active employees. It sends that report with Slack to:
+The **HR day attendance report** cloud job (22:20 Asia/Karachi) reads `attendance_day_summary` for the date and the count of active employees, then sends that report with Slack to:
 
 - Rana Asif, `U02R5LH0UKV`
 - Gulnaz Akhtar, `U0C45HFUZDE`
 
-The report includes the status counts, policy violations observed in the session, and names seen who are not in the directory. When `attendance_day_summary` returns no row, the report says the recorded counts are zero. The view does not supply that zero row. Active headcount is `count(*)` where `status = 'active'` and `deleted_at is null`. An empty directory makes that count zero. The report does not invent people. It is not sent to Ammar and it is not posted in `#remote-attendance`.
+The report includes the status counts and names seen who are not in the directory. When `attendance_day_summary` returns no row, the report says the recorded counts are zero. The view does not supply that zero row. Active headcount is `count(*)` where `status = 'active'` and `deleted_at is null`. An empty directory makes that count zero. The report does not invent people. It is not sent to Ammar and it is not posted in `#remote-attendance`.
 
 ### Authorization inside the session
 
